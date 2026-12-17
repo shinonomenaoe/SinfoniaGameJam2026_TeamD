@@ -1192,7 +1192,7 @@
                 {
                     "name": "",
                     "id": "12029e6d-f5f4-40e6-b3bc-c3baf9f21c63",
-                    "path": "<Keyboard>/e",
+                    "path": "<Keyboard>/w",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -1438,7 +1438,7 @@
                 {
                     "name": "",
                     "id": "e40dd8e6-255b-4b5b-9c49-b9f2c43f9585",
-                    "path": "<Keyboard>/q",
+                    "path": "<Keyboard>/i",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
