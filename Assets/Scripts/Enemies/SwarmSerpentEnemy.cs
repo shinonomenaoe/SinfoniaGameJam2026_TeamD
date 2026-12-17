@@ -1,4 +1,4 @@
-﻿using GravityGame.Core;
+using GravityGame.Core;
 using GravityGame.Gravity;
 using UnityEngine;
 
@@ -20,6 +20,33 @@ namespace GravityGame.Enemies
         private float _distance;
         private float _height;
 
+#if UNITY_EDITOR
+        // Sceneビューだけに描画し、配置データにプレビュー用の子を残さない。
+        private void OnDrawGizmos()
+        {
+            if (Application.IsPlaying(gameObject) || UnityEditor.SceneView.currentDrawingSceneView == null ||
+                _corePrefab == null || !_corePrefab.TryGetComponent(out SpriteRenderer source)) return;
+
+            Sprite sprite = source.sprite;
+            if (sprite == null) return;
+
+            Vector3 size = Vector3.Scale(sprite.bounds.size,
+                Vector3.Scale(transform.lossyScale, source.transform.localScale));
+
+            for (int i = 0; i < _count; i++)
+            {
+                Vector3 center = GetStartPosition(i);
+                Rect bounds = new Rect(center.x - size.x * 0.5f, center.y - size.y * 0.5f, size.x, size.y);
+                Gizmos.DrawGUITexture(bounds, sprite.texture);
+            }
+        }
+#endif
+
+        private Vector3 GetStartPosition(int index)
+        {
+            return transform.position + Vector3.right * (index * _spacing);
+        }
+
         private void FixedUpdate()
         {
             if (InGameManager.Instance != null && !InGameManager.Instance.IsPlaying()) return;
@@ -35,7 +62,7 @@ namespace GravityGame.Enemies
                 _cores = new SwarmSerpentCore[_count];
                 for (int i = 0; i < _cores.Length; i++)
                 {
-                    Vector3 start = transform.position + Vector3.right * (i * _spacing);
+                    Vector3 start = GetStartPosition(i);
                     _cores[i] = Instantiate(_corePrefab, start, Quaternion.identity, transform);
                 }
             }
