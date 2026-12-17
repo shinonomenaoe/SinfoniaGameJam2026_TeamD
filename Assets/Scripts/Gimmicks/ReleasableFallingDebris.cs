@@ -122,7 +122,25 @@ namespace GravityGame.Gimmicks
         public bool IsAlive => !_hasLanded;
 
         // ---- 内部で使う変数 ----
+        [SerializeField, Min(0)] private int _playerDamage;
+        private bool _scheduled;
         private Rigidbody2D _rigidbody;
+
+        internal void ScheduleDrop(GravityDirection direction, float warning)
+        {
+            _scheduled = true;
+            _fallDirection = ToVector(direction);
+            _rigidbody.simulated = false;
+            StartCoroutine(DropAfterWarning(direction, warning));
+        }
+
+        private System.Collections.IEnumerator DropAfterWarning(GravityDirection direction, float warning)
+        {
+            if (warning > 0f) yield return new WaitForSeconds(warning);
+            _rigidbody.simulated = true;
+            StartFalling(direction);
+            Destroy(gameObject, 20f);
+        }
         private int _currentUnlockHp;           // 固定が外れるまでの残りダメージ
         private Vector2 _fallDirection;         // 落ちる向き（落ち始めたときに決める）
         private float _lastFallSpeed;           // 1つ前の FixedUpdate の落下スピード
@@ -279,7 +297,13 @@ namespace GravityGame.Gimmicks
             }
 
             IDamageable target = other.GetComponentInParent<IDamageable>();
-            if (GravityObjectBase.IsEnemy(target))
+            if (_scheduled && target is GravityGame.Player.PlayerController player)
+            {
+                _hasLanded = true;
+                if (_playerDamage > 0) player.TakeDamage(_playerDamage);
+                Land(target);
+            }
+            else if (GravityObjectBase.IsEnemy(target))
             {
                 _hasLanded = true;
                 target.TakeDamage(_crushDamage, _fallDirection * _lastFallSpeed, true);
@@ -447,7 +471,7 @@ namespace GravityGame.Gimmicks
         /// </summary>
         private Vector2 GetPlannedFallDirection()
         {
-            if (State == DebrisState.Falling)
+            if (_scheduled || State == DebrisState.Falling)
             {
                 return _fallDirection;
             }

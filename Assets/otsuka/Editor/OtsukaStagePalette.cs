@@ -36,10 +36,11 @@ namespace GravityGame.Editor
             "Assets/Prefabs/MapParts/FloorBlock_4x1.prefab",
             "Assets/Prefabs/MapParts/FloorBlock_8x1.prefab",
             "Assets/Prefabs/MapParts/WallBlock_1x4.prefab",
-            "Assets/Prefabs/Gimmicks/RespawningFallingWall.prefab"
+            "Assets/Prefabs/Gimmicks/RespawningFallingWall.prefab",
+            "Assets/Prefabs/Enemies/SwarmSerpentEnemy.prefab", "Assets/Prefabs/Enemies/RushStrikerEnemy.prefab"
         };
         private static readonly string[] SharedPartLabels = {
-            "地上敵", "飛行敵", "射撃で落下", "吸引機雷", "空中ゲート", "遮蔽物", "床 4", "床 8", "壁 4", "復活落下壁（10秒）"
+            "地上敵", "飛行敵", "射撃で落下", "吸引機雷", "空中ゲート", "遮蔽物", "床 4", "床 8", "壁 4", "復活落下壁（10秒）", "群泳敵（蛇型）", "往復突進敵"
         };
 
         // パレットに並べる部品（共通部品 ＋ 自分の部品）のパスとボタンの文字

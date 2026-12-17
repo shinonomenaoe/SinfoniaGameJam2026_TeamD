@@ -292,7 +292,7 @@ namespace GravityGame.Editor
             Add(Cover, a + 22f, CoverOnCeiling);
 
             Add(Debris, a + 8f, DebrisOnCeiling);
-            Add(Debris, a + 20f, DebrisOnFloor);
+            AddUpwardDebris(a + 20f);   // 床の瓦礫。重力が上のときに撃つと、天井側のボスへ落ちていく
 
             // ボスが動き回る2つの列（a+15 と a+22）の間の天井
             Add(RespawnWall, a + 18.5f, RespawnWallOnCeiling);
@@ -381,6 +381,31 @@ namespace GravityGame.Editor
         {
             Add(Wall, s_cursorX + 3f, WallFromCeiling);
             s_cursorX += 6f;
+        }
+
+        /// <summary>
+        /// 床に置く瓦礫（下から上へ落ちる）。
+        /// ふつうの瓦礫は「Drop Toward Floor」がオンで、重力に関係なく必ず下へ落ちる。
+        /// ここではそれをオフにして置くので、撃ったときの重力の向きへ落ちる。
+        /// （重力が上なら天井へ。重力が下のときに撃つと、すぐ床にぶつかって消える）
+        /// </summary>
+        private static void AddUpwardDebris(float x)
+        {
+            GameObject debris = Add(Debris, x, DebrisOnFloor);
+            if (debris == null)
+            {
+                return;
+            }
+
+            Component falling = debris.GetComponent("ReleasableFallingDebris");
+            if (falling == null)
+            {
+                return;
+            }
+
+            SerializedObject so = new SerializedObject(falling);
+            so.FindProperty("_dropTowardFloor").boolValue = false;
+            so.ApplyModifiedProperties();
         }
 
         /// <summary>床の雑魚3体と、その真上の天井の瓦礫。撃って落とすとまとめて倒せる。</summary>
