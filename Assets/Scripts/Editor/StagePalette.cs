@@ -12,10 +12,11 @@ namespace GravityGame.Editor
             "Gimmicks/ReleasableFallingDebris", "Gimmicks/GravityAttractionMine",
             "MapParts/AirGapGate", "MapParts/BossCoverBlock", "MapParts/FloorBlock_4x1",
             "MapParts/FloorBlock_8x1", "MapParts/WallBlock_1x4",
-            "Gimmicks/RespawningFallingWall"
+            "Gimmicks/RespawningFallingWall",
+            "Enemies/SwarmSerpentEnemy", "Enemies/RushStrikerEnemy"
         };
         private static readonly string[] Labels = {
-            "地上敵", "飛行敵", "射撃で落下", "吸引機雷", "空中ゲート", "遮蔽物", "床 4", "床 8", "壁 4", "復活落下壁（10秒）"
+            "地上敵", "飛行敵", "射撃で落下", "吸引機雷", "空中ゲート", "遮蔽物", "床 4", "床 8", "壁 4", "復活落下壁（10秒）", "群泳敵（蛇型）", "往復突進敵"
         };
         private int _brush;
         private bool _painting;
