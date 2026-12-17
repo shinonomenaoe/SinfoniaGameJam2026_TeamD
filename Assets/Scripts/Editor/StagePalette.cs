@@ -11,10 +11,11 @@ namespace GravityGame.Editor
             "Enemies/GroundAlienEnemy", "Enemies/FlyingShooterAlien",
             "Gimmicks/ReleasableFallingDebris", "Gimmicks/GravityAttractionMine",
             "MapParts/AirGapGate", "MapParts/BossCoverBlock", "MapParts/FloorBlock_4x1",
-            "MapParts/FloorBlock_8x1", "MapParts/WallBlock_1x4"
+            "MapParts/FloorBlock_8x1", "MapParts/WallBlock_1x4",
+            "Gimmicks/RespawningFallingWall"
         };
         private static readonly string[] Labels = {
-            "地上敵", "飛行敵", "射撃で落下", "吸引機雷", "空中ゲート", "遮蔽物", "床 4", "床 8", "壁 4"
+            "地上敵", "飛行敵", "射撃で落下", "吸引機雷", "空中ゲート", "遮蔽物", "床 4", "床 8", "壁 4", "復活落下壁（10秒）"
         };
         private int _brush;
         private bool _painting;
@@ -27,7 +28,7 @@ namespace GravityGame.Editor
 
         private void OnGUI()
         {
-            _brush = GUILayout.SelectionGrid(_brush, Labels, 3, GUILayout.Height(105));
+            _brush = GUILayout.SelectionGrid(_brush, Labels, 3, GUILayout.Height(140));
             _grid = EditorGUILayout.Slider("グリッド (m)", _grid, 0.25f, 2f);
             _painting = GUILayout.Toggle(_painting, "配置モード", "Button");
             EditorGUILayout.HelpBox("Sceneでクリックして配置。Shift＋クリックで部品を削除。Escで通常操作。Ctrl+Zで戻す。保存後に▶で試遊。", MessageType.Info);

@@ -9,7 +9,7 @@ namespace GravityGame.Editor
     /// <summary>
     /// 大塚用のステージ配置パレット（Tools → Stage Palette (Otsuka)）。
     /// 共有の Stage Palette（Assets/Scripts/Editor/StagePalette.cs）と同じ使い方で、
-    /// 元の9種類の部品に加えて、Assets/otsuka/MapParts に置いたプレハブもボタンに並ぶ。
+    /// 共通部品に加えて、Assets/otsuka/MapParts に置いたプレハブもボタンに並ぶ。
     /// MapParts にプレハブを増やしたら、「部品を読み込み直す」を押すと反映される。
     ///
     /// ※ このファイルは Editor フォルダーの中に置く（ゲームのビルドには入らない、エディター専用のスクリプト）。
@@ -25,7 +25,7 @@ namespace GravityGame.Editor
         // ボタン1段ぶんの高さ
         private const float ButtonRowHeight = 35f;
 
-        // 共有パレットと同じ、元の9種類の部品（パスとボタンの文字）
+        // 共有パレットと同じ、共通部品（パスとボタンの文字）
         private static readonly string[] SharedPartPaths = {
             "Assets/Prefabs/Enemies/GroundAlienEnemy.prefab",
             "Assets/Prefabs/Enemies/FlyingShooterAlien.prefab",
@@ -35,13 +35,14 @@ namespace GravityGame.Editor
             "Assets/Prefabs/MapParts/BossCoverBlock.prefab",
             "Assets/Prefabs/MapParts/FloorBlock_4x1.prefab",
             "Assets/Prefabs/MapParts/FloorBlock_8x1.prefab",
-            "Assets/Prefabs/MapParts/WallBlock_1x4.prefab"
+            "Assets/Prefabs/MapParts/WallBlock_1x4.prefab",
+            "Assets/Prefabs/Gimmicks/RespawningFallingWall.prefab"
         };
         private static readonly string[] SharedPartLabels = {
-            "地上敵", "飛行敵", "射撃で落下", "吸引機雷", "空中ゲート", "遮蔽物", "床 4", "床 8", "壁 4"
+            "地上敵", "飛行敵", "射撃で落下", "吸引機雷", "空中ゲート", "遮蔽物", "床 4", "床 8", "壁 4", "復活落下壁（10秒）"
         };
 
-        // パレットに並べる部品（元の9種類 ＋ 自分の部品）のパスとボタンの文字
+        // パレットに並べる部品（共通部品 ＋ 自分の部品）のパスとボタンの文字
         private readonly List<string> _partPaths = new List<string>();
         private readonly List<string> _partLabels = new List<string>();
 
@@ -60,7 +61,7 @@ namespace GravityGame.Editor
 
         private void OnDisable() => SceneView.duringSceneGui -= Paint;
 
-        /// <summary>元の9種類と、MapParts フォルダーのプレハブを一覧にする。</summary>
+        /// <summary>共通部品と、MapParts フォルダーのプレハブを一覧にする。</summary>
         private void LoadParts()
         {
             _partPaths.Clear();
@@ -69,7 +70,7 @@ namespace GravityGame.Editor
             _partPaths.AddRange(SharedPartPaths);
             _partLabels.AddRange(SharedPartLabels);
 
-            // フォルダーがまだ無ければ、元の9種類だけにする
+            // フォルダーがまだ無ければ、共通部品だけにする
             if (!AssetDatabase.IsValidFolder(MyPartsFolder))
             {
                 return;
