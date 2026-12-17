@@ -75,9 +75,6 @@ namespace GravityGame.Boss
         [SerializeField] private Transform _visualRoot;
 
         [Header("ダメージ")]
-        [Tooltip("ON なら、逃走中（Chase）でもダメージを受ける。")]
-        [SerializeField] private bool _canTakeDamageInChase = true;
-
         [Tooltip("押し潰されたときに受けるダメージ。0 以下なら渡された値（GimmickConfig の CrushDamage）をそのまま受ける。" +
                  "GimmickConfig の値は一撃必殺の大きさなので、ボスはこの値で受けるようにしている。")]
         [SerializeField] private int _crushDamage = 6;
@@ -88,9 +85,6 @@ namespace GravityGame.Boss
 
         [Tooltip("地点に「着いた」とみなす距離。")]
         [SerializeField] private float _waypointReachDistance = 0.3f;
-
-        [Tooltip("ON なら、最後の地点に着いたら自動でボス戦（Battle）に入る。")]
-        [SerializeField] private bool _shouldAutoEnterBattleAtLastWaypoint = true;
 
         [Header("?????")]
         [Tooltip("画面に映っているかを調べるカメラ。未設定なら Camera.main を使う。")]
@@ -404,6 +398,37 @@ namespace GravityGame.Boss
             SetPhase(BossPhase.Chase);
         }
 
+
+        private void ClearChaseThreats()
+        {
+            foreach (EnemySpawner spawner in FindObjectsByType<EnemySpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (spawner.gameObject.scene == gameObject.scene)
+                {
+                    spawner.StopSpawning();
+                    spawner.enabled = false;
+                }
+            }
+
+            RemoveThreats<EnemyController>();
+            RemoveThreats<FlyingShooterEnemy>();
+            RemoveThreats<BossProjectile>();
+            RemoveThreats<BossBulletBase>();
+            RemoveThreats<BossLaserBeam>();
+        }
+
+        private void RemoveThreats<T>() where T : Component
+        {
+            foreach (T threat in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (threat.gameObject.scene == gameObject.scene)
+                {
+                    // Destroy is deferred until the end of the frame.
+                    threat.gameObject.SetActive(false);
+                    Destroy(threat.gameObject);
+                }
+            }
+        }
         /// <summary>
         /// フェーズ3（ボス戦）を始める。InGameManager もボス戦ステートにする。
         /// </summary>
@@ -414,6 +439,7 @@ namespace GravityGame.Boss
                 return;
             }
 
+            ClearChaseThreats();
             _waypointIndex = 0;
             _spawnTimer = 0f;
             _attackTimer = 0f;
@@ -555,11 +581,6 @@ namespace GravityGame.Boss
             {
                 _waypointIndex = _chaseWaypoints.Length - 1;
                 _hasReachedLastWaypoint = true;
-
-                if (_shouldAutoEnterBattleAtLastWaypoint)
-                {
-                    EnterBattlePhase();
-                }
             }
         }
 
@@ -993,17 +1014,7 @@ namespace GravityGame.Boss
         /// <param name="isCrush">押し潰し攻撃なら true。</param>
         public void TakeDamage(int amount, Vector2 knockback = default, bool isCrush = false)
         {
-            if (!IsAlive)
-            {
-                return;
-            }
-
-            // 動き出す前と、ダメージ無効の逃走中は受けない
-            if (CurrentPhase == BossPhase.Idle)
-            {
-                return;
-            }
-            if (CurrentPhase == BossPhase.Chase && !_canTakeDamageInChase)
+            if (!IsAlive || CurrentPhase != BossPhase.Battle)
             {
                 return;
             }

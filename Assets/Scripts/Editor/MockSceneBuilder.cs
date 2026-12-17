@@ -955,11 +955,8 @@ namespace GravityGame.Editor
             SerializedObject so = new SerializedObject(boss);
             SetObject(so, "_config", bossConfig);
             SetObject(so, "_visualRoot", visualRoot);
-            SetBool(so, "_canTakeDamageInChase", true);
             SetInt(so, "_crushDamage", 6);
             SetObjectArray(so, "_chaseWaypoints", chaseWaypoints);
-            // 最後の地点ではボス戦に入らず、プレイヤーがボス部屋に入るのを待つ（BossArenaTrigger で始める）
-            SetBool(so, "_shouldAutoEnterBattleAtLastWaypoint", false);
             SetObject(so, "_enemyPrefab", enemyPrefab);
             SetObject(so, "_debrisPrefab", debrisPrefab);
             SetObject(so, "_spawnPoint", spawnPoint);
@@ -1020,7 +1017,6 @@ namespace GravityGame.Editor
             BossArenaTrigger trigger = go.AddComponent<BossArenaTrigger>();
             SerializedObject triggerSo = new SerializedObject(trigger);
             SetObject(triggerSo, "_bossController", boss);
-            SetBool(triggerSo, "_shouldRequireBothPlayers", false);
             triggerSo.ApplyModifiedPropertiesWithoutUndo();
 
             MockBossArenaBridge bridge = go.AddComponent<MockBossArenaBridge>();
