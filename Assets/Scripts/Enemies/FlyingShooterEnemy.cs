@@ -136,6 +136,7 @@ namespace GravityGame.Enemies
         public bool IsTelegraphing { get; private set; }
 
         // ---- 内部で使う変数 ----
+        private readonly EnemyVisibilityChecker _visibility = new EnemyVisibilityChecker();
         private Rigidbody2D _rigidbody;
         private PlayerController[] _players;   // 狙う相手
 
@@ -203,6 +204,7 @@ namespace GravityGame.Enemies
 
         private void OnDisable()
         {
+            _visibility.Resume(_rigidbody);
             // 光っている途中・予兆の途中で無効になっても、元の色に戻して予兆を消しておく
             CancelTelegraph();
             RestoreVisualColor();
@@ -234,6 +236,12 @@ namespace GravityGame.Enemies
                 return;
             }
 
+            bool visible = _visibility.CanAct(_rigidbody);
+            if (IsTelegraphing && _telegraphLine != null)
+                _telegraphLine.enabled = visible;
+            if (!visible)
+                return;
+
             PlayerController target = FindNearestAlivePlayer();
             if (target == null)
             {
@@ -247,6 +255,12 @@ namespace GravityGame.Enemies
 
         private void FixedUpdate()
         {
+            if (IsAlive && !_visibility.CanAct(_rigidbody))
+            {
+                _externalPullVelocity = Vector2.zero;
+                return;
+            }
+
             if (!IsAlive || !IsPlaying())
             {
                 return;

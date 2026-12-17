@@ -456,7 +456,7 @@ MonoBehaviour:
   _fireInterval: 4
   _projectilePrefab: {fileID: 7571343511105183768, guid: f25dec65c80292c4fa336a89bf80ed36, type: 3}
   _firePoint: {fileID: 2179222445199167242}
-  _projectileSpeed: 3.5
+  _projectileSpeed: 5
   _projectileDamage: 1
   _shouldShootDestructible: 1
   _isTelegraphEnabled: 1

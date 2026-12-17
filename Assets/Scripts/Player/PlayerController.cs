@@ -225,6 +225,12 @@ namespace GravityGame.Player
             RestoreVisualColor();
         }
 
+        public void GrantInvincibility(float seconds)
+        {
+            if (IsAlive)
+                _invincibleTimer = Mathf.Max(_invincibleTimer, seconds);
+        }
+
         private void Update()
         {
             // 無敵時間を減らす
@@ -263,6 +269,19 @@ namespace GravityGame.Player
             }
 
             UpdateShooting();
+        }
+
+        private Vector2 _repelVelocity;
+        private float _repelUntil;
+        private float _nextRepelTime;
+
+        public void RepelFromBoss(Vector2 velocity)
+        {
+            // Avoid continuous propulsion while the boss follows the camera edge.
+            if (Time.fixedTime < _nextRepelTime || velocity.sqrMagnitude == 0f) return;
+            _nextRepelTime = Time.fixedTime + 0.55f;
+            _repelVelocity = velocity;
+            _repelUntil = Time.fixedTime + 0.12f;
         }
 
         private void FixedUpdate()
@@ -307,7 +326,7 @@ namespace GravityGame.Player
                 velocity = AddPullVelocity(velocity, _tetherPullVelocity);
             }
 
-            _rigidbody.linearVelocity = velocity;
+            _rigidbody.linearVelocity = Time.fixedTime < _repelUntil ? _repelVelocity : velocity;
         }
 
         /// <summary>

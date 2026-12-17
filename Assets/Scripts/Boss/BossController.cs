@@ -261,6 +261,25 @@ namespace GravityGame.Boss
         private float _flashTimer;                 // 白く光っている残り時間
         private bool _isFlashing;                  // 今白く光っているか（光っていないときに色を上書きしないため）
 
+        [SerializeField] private BossShield _shieldPrefab;
+        [SerializeField, Min(0f)] private float _repelSpeed = 17f;
+        [SerializeField, Min(0f)] private float _repelRadius = 3.5f;
+        private BossShield _shield;
+        public bool IsShieldBroken => _shield == null || _shield.IsShieldBroken;
+
+        private void RepelPlayers()
+        {
+            float radius = IsShieldBroken ? _repelRadius : Mathf.Max(_repelRadius, _shield.Radius);
+            foreach (PlayerController player in _players)
+            {
+                if (player == null || !player.isActiveAndEnabled || !player.IsAlive ||
+                    player.gameObject.scene != gameObject.scene) continue;
+                Vector2 delta = player.transform.position - transform.position;
+                if (delta.sqrMagnitude <= radius * radius)
+                    player.RepelFromBoss((delta.sqrMagnitude < 0.0001f ? Vector2.left : delta.normalized) * _repelSpeed);
+            }
+        }
+
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody2D>();
@@ -309,6 +328,7 @@ namespace GravityGame.Boss
 
         private void OnDisable()
         {
+            ClearSpecial();
             if (_isSubscribed && InGameManager.Instance != null)
             {
                 InGameManager.Instance.OnStateChanged -= HandleStateChanged;
@@ -328,6 +348,7 @@ namespace GravityGame.Boss
                 return;
             }
 
+            if (_shield != null && _shield.IsBreaking) return;
             float sumX = 0f;
             int count = 0;
             foreach (PlayerController player in _players)
@@ -364,6 +385,10 @@ namespace GravityGame.Boss
             {
                 return;
             }
+            if (_shieldPrefab != null && (CurrentPhase == BossPhase.Chase || CurrentPhase == BossPhase.Battle))
+                RepelPlayers();
+            if (_shield != null && _shield.IsBreaking) return;
+            _special?.Pull();
 
             if (CurrentPhase == BossPhase.Chase)
             {
@@ -395,6 +420,8 @@ namespace GravityGame.Boss
             _hasReachedLastWaypoint = false;
             _spawnTimer = 0f;
             _chaseAttackTimer = 0f;
+            if (_shieldPrefab != null && _shield == null)
+                _shield = Instantiate(_shieldPrefab, transform);
             SetPhase(BossPhase.Chase);
         }
 
@@ -436,6 +463,13 @@ namespace GravityGame.Boss
         {
             if (!IsAlive || CurrentPhase == BossPhase.Battle)
             {
+                return;
+            }
+
+            if (_shield != null && _shield.IsBreaking) return;
+            if (!IsShieldBroken)
+            {
+                StartCoroutine(_shield.BreakByRock(EnterBattlePhase));
                 return;
             }
 
@@ -626,7 +660,8 @@ namespace GravityGame.Boss
         /// </summary>
         private void UpdateBattleSubPhase()
         {
-            _battleSubPhaseTimer += Time.deltaTime;
+            if (_special == null) _battleSubPhaseTimer += Time.deltaTime;
+            _specialCooldown = Mathf.Max(0f, _specialCooldown - Time.deltaTime);
 
             if (BattleSubPhase == BossBattleSubPhase.Attack)
             {
@@ -658,7 +693,32 @@ namespace GravityGame.Boss
         /// <param name="nextSubPhase">新しい状態。</param>
         private void StartBattleSubPhase(BossBattleSubPhase nextSubPhase)
         {
+            ClearSpecial();
             BattleSubPhase = nextSubPhase;
+            if (_enableSpecialPatterns && nextSubPhase == BossBattleSubPhase.Attack)
+            {
+                Camera view = _targetCamera != null ? _targetCamera : Camera.main;
+                if (view && _specialArt && _specialArt.Ready && _specialCooldown <= 0 && FindNearestAlivePlayer() != null)
+                {
+                    for (int i = 0; i < PatternCount; i++)
+                    {
+                        int index = _nextPattern;
+                        _nextPattern = (_nextPattern + 1) % PatternCount;
+                        bool enabledPattern = index switch
+                        {
+                            0 => _gravityWell,
+                            1 => _airStrike,
+                            2 => _shutter,
+                            3 => _mines,
+                            _ => _replay
+                        };
+                        if (!enabledPattern) continue;
+                        _special = new BossPatterns(_specialArt, view, _players, GetFireOrigin(), index);
+                        _specialCooldown = _specialInterval;
+                        break;
+                    }
+                }
+            }
             _battleSubPhaseTimer = 0f;
 
             if (nextSubPhase == BossBattleSubPhase.Attack)
@@ -729,12 +789,36 @@ namespace GravityGame.Boss
             return true;
         }
 
+        [SerializeField] private bool _enableSpecialPatterns = true;
+        [SerializeField] private BossPatternArt _specialArt;
+        [SerializeField, Min(0f)] private float _specialInterval;
+        [SerializeField] private bool _gravityWell = true;
+        [SerializeField] private bool _airStrike = true;
+        [SerializeField] private bool _shutter = true;
+        [SerializeField] private bool _mines = true;
+        [SerializeField] private bool _replay = true;
+        private const int PatternCount = 5;
+        private float _specialCooldown;
+        private int _nextPattern;
+        private BossPatterns _special;
+
+        private void ClearSpecial()
+        {
+            _special?.Clear();
+            _special = null;
+        }
+
         /// <summary>
         /// 攻撃の間隔を数えて、時間になったら1回攻撃する。
         /// 弾を決まった回数撃つごとに、レーザーを1回撃つ。
         /// </summary>
         private void UpdateAttack()
         {
+            if (_special != null)
+            {
+                if (_special.Tick(Time.deltaTime)) return;
+                ClearSpecial();
+            }
             _attackTimer += Time.deltaTime;
             if (_attackTimer < _config.AttackInterval)
             {
@@ -1101,6 +1185,7 @@ namespace GravityGame.Boss
         /// <summary>倒されたときの処理。</summary>
         private void Defeat()
         {
+            ClearSpecial();
             // 光っている途中なら元の色に戻してから倒れる（倒れたときの色を後から上書きしないため）
             RestoreFlashColor();
             SetPhase(BossPhase.Defeated);

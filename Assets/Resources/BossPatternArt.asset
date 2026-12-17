@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 0952a4b8754e4a76861051bf8a73bbf7, type: 3}
+  m_Name: BossPatternArt
+  m_EditorClassIdentifier:
+  GravityWell: {fileID: 11400000, guid: 56d1d308b40346ad8af27f2c311e0800, type: 3}
+  GravityExplosion: {fileID: 11400000, guid: 76ca3920a7d5404da8193651dd1858c3, type: 3}
+  LockOnMarker: {fileID: 11400000, guid: 7e65d0b4fe8d4e71a728fe946be2fa38, type: 3}
+  AirStrikeRocket: {fileID: 11400000, guid: 27c568fe352843c68d6c764d128a44d0, type: 3}
+  ShutterNormal: {fileID: 11400000, guid: 3995a51f4b1c426080158e7d4cb8e48c, type: 3}
+  ShutterWeak: {fileID: 11400000, guid: 9fe7e9896b8547c6b033d8628afdda52, type: 3}
+  ChainMine: {fileID: 11400000, guid: 5a0157429baf49f8947ca80734719b7b, type: 3}
+  MineExplosion: {fileID: 11400000, guid: 8f9410f78efa4ef9b4cacc965a25ac16, type: 3}
+  ReplayTrail: {fileID: 11400000, guid: 2601ec68437048f0b8c7d3ac1fd4e270, type: 3}
+  ReplayBullet: {fileID: 11400000, guid: fd9e8e60fd344fd9be648c8d76329f87, type: 3}

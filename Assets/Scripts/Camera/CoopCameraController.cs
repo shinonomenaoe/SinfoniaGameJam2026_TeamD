@@ -141,6 +141,32 @@ namespace GravityGame.CameraControl
             }
         }
 
+        [SerializeField, Min(0.1f)] private float _verticalCutDistance = 6f;
+        [SerializeField, Min(0f)] private float _cutInvincibilitySeconds = 1f;
+        private float? _previousCameraY;
+        private float? _previousTargetY;
+
+        private void CheckVerticalCut(float height, ref float? previous)
+        {
+            bool jumped = previous.HasValue && Mathf.Abs(height - previous.Value) >= _verticalCutDistance;
+            previous = height;
+            if (!jumped)
+                return;
+
+            foreach (PlayerController player in _players)
+            {
+                if (player != null && player.isActiveAndEnabled)
+                    player.GrantInvincibility(_cutInvincibilitySeconds);
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            Camera output = GetOutputCamera();
+            if (output != null)
+                CheckVerticalCut(output.transform.position.y, ref _previousCameraY);
+        }
+
         private void LateUpdate()
         {
             RemoveDestroyedExtraTargets();
@@ -161,6 +187,7 @@ namespace GravityGame.CameraControl
             }
 
             // ズームを滑らかに近づける
+            CheckVerticalCut(targetCenter.y, ref _previousTargetY);
             _currentOrthoSize = Mathf.SmoothDamp(_currentOrthoSize, targetOrthoSize, ref _zoomVelocity, _zoomSmoothTime);
 
             if (_cinemachineCamera != null)

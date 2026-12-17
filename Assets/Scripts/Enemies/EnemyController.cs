@@ -80,6 +80,7 @@ namespace GravityGame.Enemies
         public bool WasCrushed { get; private set; }
 
         // ---- 内部で使う変数 ----
+        private readonly EnemyVisibilityChecker _visibility = new EnemyVisibilityChecker();
         private Rigidbody2D _rigidbody;
         private GravityBody2D _gravityBody;
         private Collider2D _bodyCollider;
@@ -131,6 +132,7 @@ namespace GravityGame.Enemies
 
         private void OnDisable()
         {
+            _visibility.Resume(_rigidbody);
             _gravityBody.OnGravityFlipped -= HandleGravityFlipped;
         }
 
@@ -141,6 +143,12 @@ namespace GravityGame.Enemies
 
         private void FixedUpdate()
         {
+            if (IsAlive && !_visibility.CanAct(_rigidbody))
+            {
+                _externalPullVelocity = Vector2.zero;
+                return;
+            }
+
             // 倒れた後は物理（吹き飛び）に任せる
             if (!IsAlive)
             {

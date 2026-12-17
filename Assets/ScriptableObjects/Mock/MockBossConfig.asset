@@ -12,8 +12,52 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 79a8cbbad754a9644b4ecaf4816a719a, type: 3}
   m_Name: MockBossConfig
   m_EditorClassIdentifier: Assembly-CSharp::GravityGame.Data.BossConfig
-  _maxHp: 70
+  _maxHp: 50
   _chaseMoveSpeed: 5.5
   _bossLostTimeout: 8
+  _escapeDistance: 7
+  _edgeInset: 1.5
   _spawnInterval: 4.5
   _attackInterval: 2.2
+  _distanceMultiplier:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 5
+      value: 1.5
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 10
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 15
+      value: 0.6
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 20
+      value: 0.3
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4

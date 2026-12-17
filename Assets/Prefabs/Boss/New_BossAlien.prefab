@@ -155,6 +155,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GravityGame.Boss.BossController
   _config: {fileID: 11400000, guid: 429c02bcffaf26841a48b2676fd40af9, type: 2}
   _visualRoot: {fileID: 4577895845905315756}
+  _shieldPrefab: {fileID: 11400000, guid: 613a18befc4044598dc66e8990459246, type: 3}
+  _repelSpeed: 17
+  _repelRadius: 3.5
   _crushDamage: 6
   _chaseWaypoints: []
   _waypointReachDistance: 0.3
@@ -183,6 +186,14 @@ MonoBehaviour:
   _projectilePrefab: {fileID: 7571343511105183768, guid: f25dec65c80292c4fa336a89bf80ed36, type: 3}
   _firePoint: {fileID: 4133190389746958541}
   _projectileSpeed: 8
+  _specialArt: {fileID: 11400000, guid: b3373f77813c45cca3eddb96ba31fa98, type: 2}
+  _enableSpecialPatterns: 1
+  _specialInterval: 0
+  _gravityWell: 1
+  _airStrike: 1
+  _shutter: 1
+  _mines: 1
+  _replay: 1
   _projectileDamage: 1
   _destructibleProjectilePrefab: {fileID: 0}
   _shouldMixDestructibleInBattle: 0

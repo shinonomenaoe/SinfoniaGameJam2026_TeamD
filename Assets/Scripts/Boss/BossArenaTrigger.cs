@@ -24,6 +24,8 @@ namespace GravityGame.Boss
         private Collider2D _areaCollider;
         private PlayerController[] _players;
 
+        [SerializeField, Min(0f)] private float _arenaInvincibilitySeconds = 1f;
+
         private void Awake()
         {
             _areaCollider = GetComponent<Collider2D>();
@@ -74,8 +76,36 @@ namespace GravityGame.Boss
             }
 
             HasTriggered = true;
+            foreach (PlayerController participant in _players)
+            {
+                if (participant != null && participant.isActiveAndEnabled &&
+                    participant.gameObject.scene == gameObject.scene)
+                    participant.GrantInvincibility(_arenaInvincibilitySeconds);
+            }
 
+            if (_bossController.CurrentPhase == BossPhase.Battle)
+            {
+                OnArenaEntered?.Invoke();
+                return;
+            }
+            _bossController.OnPhaseChanged += HandleBattleStarted;
             _bossController.EnterBattlePhase();
+        }
+
+        private void OnDestroy()
+        {
+            if (_bossController != null) _bossController.OnPhaseChanged -= HandleBattleStarted;
+        }
+
+        private void HandleBattleStarted(BossPhase previous, BossPhase current)
+        {
+            if (current != BossPhase.Battle) return;
+            _bossController.OnPhaseChanged -= HandleBattleStarted;
+            foreach (PlayerController player in _players)
+            {
+                if (player != null && player.isActiveAndEnabled && player.gameObject.scene == gameObject.scene)
+                    player.GrantInvincibility(_arenaInvincibilitySeconds);
+            }
             OnArenaEntered?.Invoke();
         }
 
