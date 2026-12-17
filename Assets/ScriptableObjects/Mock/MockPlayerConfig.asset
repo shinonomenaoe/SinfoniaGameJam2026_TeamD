@@ -18,8 +18,8 @@ MonoBehaviour:
   _groundCheckDistance: 0.15
   _maxHp: 5
   _invincibleDuration: 1
-  _normalFireInterval: 0.14
-  _normalBulletSpeed: 18
+  _normalFireInterval: 0.2
+  _normalBulletSpeed: 10
   _normalDamage: 1
   _chargeRequiredTime: 0.8
   _chargeBulletSpeed: 20

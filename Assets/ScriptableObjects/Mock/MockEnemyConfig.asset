@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 643c255482198834c9602f0ab415b63f, type: 3}
   m_Name: MockEnemyConfig
   m_EditorClassIdentifier: Assembly-CSharp::GravityGame.Data.EnemyConfig
-  _maxHp: 3
+  _maxHp: 1
   _moveSpeed: 2
   _gravityMultiplier: 1
   _patrolDistance: 3

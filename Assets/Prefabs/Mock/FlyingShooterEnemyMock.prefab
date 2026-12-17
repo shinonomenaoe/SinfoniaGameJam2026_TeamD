@@ -383,7 +383,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e9ea4a91c014cf34890b521aa2894a22, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GravityGame.Enemies.FlyingShooterEnemy
-  _maxHp: 3
+  _maxHp: 1
   _hoverAmplitude: 0.5
   _hoverSpeed: 2.2
   _detectRange: 16
@@ -393,6 +393,15 @@ MonoBehaviour:
   _projectileSpeed: 6.5
   _projectileDamage: 1
   _shouldShootDestructible: 1
+  _isTelegraphEnabled: 1
+  _telegraphDuration: 0.45
+  _telegraphLineColor: {r: 1, g: 0.2, b: 0.2, a: 0.8}
+  _telegraphLineWidth: 0.08
+  _telegraphLineLength: 10
+  _telegraphFlashColor: {r: 1, g: 0.4, b: 0.2, a: 1}
+  _telegraphLine: {fileID: 0}
+  _telegraphLineMaterial: {fileID: 0}
+  _telegraphSortingOrder: 6
   _contactDamage: 1
   _contactKnockback: 6
   _visualRoot: {fileID: 6050341916056089846}
