@@ -155,6 +155,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GravityGame.Boss.BossController
   _config: {fileID: 11400000, guid: 429c02bcffaf26841a48b2676fd40af9, type: 2}
   _visualRoot: {fileID: 4577895845905315756}
+  _shieldPrefab: {fileID: 11400000, guid: 613a18befc4044598dc66e8990459246, type: 3}
+  _repelSpeed: 17
+  _repelRadius: 3.5
   _crushDamage: 6
   _chaseWaypoints: []
   _waypointReachDistance: 0.3

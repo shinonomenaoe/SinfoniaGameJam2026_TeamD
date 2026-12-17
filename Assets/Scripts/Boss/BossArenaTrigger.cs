@@ -83,7 +83,29 @@ namespace GravityGame.Boss
                     participant.GrantInvincibility(_arenaInvincibilitySeconds);
             }
 
+            if (_bossController.CurrentPhase == BossPhase.Battle)
+            {
+                OnArenaEntered?.Invoke();
+                return;
+            }
+            _bossController.OnPhaseChanged += HandleBattleStarted;
             _bossController.EnterBattlePhase();
+        }
+
+        private void OnDestroy()
+        {
+            if (_bossController != null) _bossController.OnPhaseChanged -= HandleBattleStarted;
+        }
+
+        private void HandleBattleStarted(BossPhase previous, BossPhase current)
+        {
+            if (current != BossPhase.Battle) return;
+            _bossController.OnPhaseChanged -= HandleBattleStarted;
+            foreach (PlayerController player in _players)
+            {
+                if (player != null && player.isActiveAndEnabled && player.gameObject.scene == gameObject.scene)
+                    player.GrantInvincibility(_arenaInvincibilitySeconds);
+            }
             OnArenaEntered?.Invoke();
         }
 

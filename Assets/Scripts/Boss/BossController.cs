@@ -261,6 +261,25 @@ namespace GravityGame.Boss
         private float _flashTimer;                 // 白く光っている残り時間
         private bool _isFlashing;                  // 今白く光っているか（光っていないときに色を上書きしないため）
 
+        [SerializeField] private BossShield _shieldPrefab;
+        [SerializeField, Min(0f)] private float _repelSpeed = 17f;
+        [SerializeField, Min(0f)] private float _repelRadius = 3.5f;
+        private BossShield _shield;
+        public bool IsShieldBroken => _shield == null || _shield.IsShieldBroken;
+
+        private void RepelPlayers()
+        {
+            float radius = IsShieldBroken ? _repelRadius : Mathf.Max(_repelRadius, _shield.Radius);
+            foreach (PlayerController player in _players)
+            {
+                if (player == null || !player.isActiveAndEnabled || !player.IsAlive ||
+                    player.gameObject.scene != gameObject.scene) continue;
+                Vector2 delta = player.transform.position - transform.position;
+                if (delta.sqrMagnitude <= radius * radius)
+                    player.RepelFromBoss((delta.sqrMagnitude < 0.0001f ? Vector2.left : delta.normalized) * _repelSpeed);
+            }
+        }
+
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody2D>();
@@ -329,6 +348,7 @@ namespace GravityGame.Boss
                 return;
             }
 
+            if (_shield != null && _shield.IsBreaking) return;
             float sumX = 0f;
             int count = 0;
             foreach (PlayerController player in _players)
@@ -365,6 +385,9 @@ namespace GravityGame.Boss
             {
                 return;
             }
+            if (_shieldPrefab != null && (CurrentPhase == BossPhase.Chase || CurrentPhase == BossPhase.Battle))
+                RepelPlayers();
+            if (_shield != null && _shield.IsBreaking) return;
             _special?.Pull();
 
             if (CurrentPhase == BossPhase.Chase)
@@ -397,6 +420,8 @@ namespace GravityGame.Boss
             _hasReachedLastWaypoint = false;
             _spawnTimer = 0f;
             _chaseAttackTimer = 0f;
+            if (_shieldPrefab != null && _shield == null)
+                _shield = Instantiate(_shieldPrefab, transform);
             SetPhase(BossPhase.Chase);
         }
 
@@ -438,6 +463,13 @@ namespace GravityGame.Boss
         {
             if (!IsAlive || CurrentPhase == BossPhase.Battle)
             {
+                return;
+            }
+
+            if (_shield != null && _shield.IsBreaking) return;
+            if (!IsShieldBroken)
+            {
+                StartCoroutine(_shield.BreakByRock(EnterBattlePhase));
                 return;
             }
 
