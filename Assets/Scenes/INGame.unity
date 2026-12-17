@@ -12936,16 +12936,16 @@ MonoBehaviour:
   _seAudioSource: {fileID: 0}
   _impulseSource: {fileID: 1162293308}
   _seVolume: 1
-  _gravityFlipSe: {fileID: 0}
-  _normalShotSe: {fileID: 0}
-  _chargeShotSe: {fileID: 0}
-  _playerDamageSe: {fileID: 0}
-  _enemyDefeatSe: {fileID: 0}
-  _crushSe: {fileID: 0}
-  _multiCrushSe: {fileID: 0}
-  _wallCollapseSe: {fileID: 0}
-  _bossDamageSe: {fileID: 0}
-  _bossDefeatSe: {fileID: 0}
+  _gravityFlipSe: {fileID: 8300000, guid: c66f850d790191a49a5baf227f771cd7, type: 3}
+  _normalShotSe: {fileID: 8300000, guid: 70d31c1dc407e024eb38faa0da1cd6ce, type: 3}
+  _chargeShotSe: {fileID: 8300000, guid: 5d0b3bc070c74f14589d0a0845ec43a8, type: 3}
+  _playerDamageSe: {fileID: 8300000, guid: a8abb4867c50d694bbba8482cd02c6c9, type: 3}
+  _enemyDefeatSe: {fileID: 8300000, guid: 98fa64983fb6f18479e71cba108faf6a, type: 3}
+  _crushSe: {fileID: 8300000, guid: 381c8d6553755b64d946f85d2d37f8a0, type: 3}
+  _multiCrushSe: {fileID: 8300000, guid: 974eb69a08a694449b94b3120759f3e5, type: 3}
+  _wallCollapseSe: {fileID: 8300000, guid: 34f889ff8191d324c95e61c234ad43d8, type: 3}
+  _bossDamageSe: {fileID: 8300000, guid: 82b89ab87fe73304b8a5aa5cfe7c6d0f, type: 3}
+  _bossDefeatSe: {fileID: 8300000, guid: 19e4706f14434f0409b61bebb846f46e, type: 3}
   _crushVfxPrefab: {fileID: 0}
   _enemyDefeatVfxPrefab: {fileID: 0}
   _wallCollapseVfxPrefab: {fileID: 0}
