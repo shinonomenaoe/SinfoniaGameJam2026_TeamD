@@ -752,6 +752,7 @@ namespace GravityGame.Editor
             SerializedObject so = new SerializedObject(debris);
             SetLayerMask(so, "_groundLayers", DefaultLayerMask);
             SetInt(so, "_unlockHp", FallingDebrisUnlockHp);
+            SetBool(so, "_shouldDropImmediatelyOnRelease", true);
             SetBool(so, "_isPreviewEnabled", true);
             so.ApplyModifiedPropertiesWithoutUndo();
 

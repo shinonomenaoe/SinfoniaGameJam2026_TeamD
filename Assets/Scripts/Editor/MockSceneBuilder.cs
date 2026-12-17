@@ -84,8 +84,6 @@ namespace GravityGame.Editor
         private static readonly Color Player1Color = Color.cyan;
         private static readonly Color Player2Color = new Color(1f, 0.55f, 0.1f);
         private static readonly Color EnemyColor = new Color(0.95f, 0.2f, 0.25f);
-        private static readonly Color CrateColor = new Color(1f, 0.8f, 0.15f);
-        private static readonly Color WallColor = new Color(0.85f, 0.42f, 0.32f);
         private static readonly Color DebrisColor = new Color(0.55f, 0.45f, 0.95f);
         private static readonly Color BulletColor = new Color(1f, 1f, 0.3f);
         private static readonly Color AuraColor = new Color(0.5f, 0.9f, 1f, 0.8f);
@@ -219,7 +217,7 @@ namespace GravityGame.Editor
             GravityDebris debrisPrefab = BuildDebrisPrefab();
             BossProjectile bossProjectilePrefab = BuildBossProjectilePrefab();
             BossProjectile missilePrefab = BuildDestructibleMissilePrefab();
-            FlyingShooterEnemy flyingEnemyPrefab = BuildFlyingEnemyPrefab(missilePrefab);
+            BuildFlyingEnemyPrefab(missilePrefab);
 
             // ---- 6. ステージ ----
             BuildStage();
@@ -233,43 +231,7 @@ namespace GravityGame.Editor
             // 2人をつなぐ紐（離れすぎると引き戻す。壁は貫通する）
             BuildPlayerTether(player1, player2);
 
-            // ---- 8. ギミックと敵（STG 7割：重力ギミック 3割） ----
-            Transform gimmickParent = new GameObject("Gimmicks").transform;
-            Transform enemyParent = new GameObject("Enemies").transform;
-
-            // 主役：空中に浮かんで撃ってくる飛行敵。床側・中央・天井側と高さを変えて置く。
-            // 箱では潰せないので、長押し連射＋ジャンプ／重力反転で射線を合わせて撃ち落とす。
-            PlaceFlyingEnemy(flyingEnemyPrefab, "FlyingEnemy_1_Center", enemyParent, new Vector3(3f, -0.2f, 0f));
-            PlaceFlyingEnemy(flyingEnemyPrefab, "FlyingEnemy_2_Ceiling", enemyParent, new Vector3(9f, 4.0f, 0f));
-            PlaceFlyingEnemy(flyingEnemyPrefab, "FlyingEnemy_3_Floor", enemyParent, new Vector3(18f, -3.0f, 0f));
-            PlaceFlyingEnemy(flyingEnemyPrefab, "FlyingEnemy_4_Ceiling", enemyParent, new Vector3(23f, 4.0f, 0f));
-            PlaceFlyingEnemy(flyingEnemyPrefab, "FlyingEnemy_5_Center", enemyParent, new Vector3(31f, -0.5f, 0f));
-            PlaceFlyingEnemy(flyingEnemyPrefab, "FlyingEnemy_6_Floor", enemyParent, new Vector3(41f, -3.0f, 0f));
-
-            // 地上の敵は Dynamic で重力を受けるので、床（Y = -5.0）の上に置く。数は 4 体に絞る
-            // エリア1：箱を重力反転で天井へ上げ、落として床の敵2体をまとめて潰す
-            GravityCrate crate1 = BuildGimmick<GravityCrate>("GravityCrate_1", gimmickParent,
-                new Vector3(-2.5f, -4.4f, 0f), new Vector2(2.0f, 2.0f), CrateColor, 3f);
-            PlaceEnemy(enemyPrefab, "Enemy_A1_Floor_1", enemyParent, new Vector3(-0.2f, -5.0f, 0f));
-            PlaceEnemy(enemyPrefab, "Enemy_A1_Floor_2", enemyParent, new Vector3(1.2f, -5.0f, 0f));
-
-            // エリア2：崩れる壁。飛行敵の弾を防ぐ遮蔽になり、撃って壊すと射線が通る
-            BuildGimmick<BreakableWall>("BreakableWall_1", gimmickParent,
-                new Vector3(13f, -3.4f, 0f), new Vector2(1.2f, 4.2f), WallColor, 1f);
-            PlaceEnemy(enemyPrefab, "Enemy_A2_Floor_1", enemyParent, new Vector3(15.5f, -5.0f, 0f));
-
-            // エリア3：箱で床の敵を潰す
-            GravityCrate crate2 = BuildGimmick<GravityCrate>("GravityCrate_2", gimmickParent,
-                new Vector3(24f, -4.4f, 0f), new Vector2(2.2f, 2.2f), CrateColor, 3f);
-            PlaceEnemy(enemyPrefab, "Enemy_A3_Floor_1", enemyParent, new Vector3(26.2f, -5.0f, 0f));
-
-            // ボス部屋の手前：弾幕を避ける遮蔽の壁
-            BuildGimmick<BreakableWall>("BreakableWall_2", gimmickParent,
-                new Vector3(34f, -3.4f, 0f), new Vector2(1.2f, 4.2f), WallColor, 1f);
-
-            // ボス部屋（エリア4）：入ってすぐ使える箱
-            GravityCrate bossCrate = BuildGimmick<GravityCrate>("GravityCrate_Boss", gimmickParent,
-                new Vector3(56f, -4.4f, 0f), new Vector2(2.0f, 2.0f), CrateColor, 3f);
+            StagePalette.BuildCourse();
 
             // ---- 9. ボス ----
             BossController boss = BuildBoss(bossConfig, enemyPrefab, debrisPrefab, bossProjectilePrefab,
@@ -282,8 +244,7 @@ namespace GravityGame.Editor
             BuildBossArenaTrigger(boss, coopCamera, bossBodyRenderer);
 
             // ---- 12. マネージャーと HUD ----
-            // BattleStatsUI が MULTI CRUSH を見張る箱（シーンに置いた箱をすべて渡す）
-            GravityCrate[] crates = { crate1, crate2, bossCrate };
+            GravityCrate[] crates = System.Array.Empty<GravityCrate>();
             BuildManagers(gravityConfig, boss, crates);
 
             // ---- 13. 保存 ----
@@ -297,7 +258,7 @@ namespace GravityGame.Editor
                 $"  プレハブ: {BulletPrefabPath}, {EnemyPrefabPath}, {DebrisPrefabPath}, {BossProjectilePrefabPath},\n" +
                 $"            {DestructibleMissilePrefabPath}, {FlyingEnemyPrefabPath}\n" +
                 $"  HUD: {GameHudCanvasPrefabPath}（イラストはプレハブの Image の Source Image で差し替え）\n" +
-                $"  プレイヤー 2人 / 飛行敵 6体 / 地上の敵 4体 / 箱 {crates.Length}個 / 崩れる壁 2枚 / ボス 1体\n" +
+                "  Players 2 / Boss 1 / Course 01-04\n" +
                 "  ▶ Play → Space / Enter でスタート。R キーでリセット。");
         }
 
@@ -409,7 +370,7 @@ namespace GravityGame.Editor
             SerializedObject so = BeginConfig(config);
             // 連射が速くなったので、逃走中から撃ち続けてボス戦でちょうどトドメを刺せる量にする
             SetInt(so, "_maxHp", 70);
-            SetFloat(so, "_chaseMoveSpeed", 3.0f);
+            SetFloat(so, "_chaseMoveSpeed", 5.5f);
             SetFloat(so, "_bossLostTimeout", 8.0f);
             SetFloat(so, "_spawnInterval", 4.5f);
             SetFloat(so, "_attackInterval", 2.2f);
@@ -759,16 +720,6 @@ namespace GravityGame.Editor
             CreateBlock("Ceiling", stage, new Vector3(26f, 6f, 0f), new Vector2(96f, 1f));
             CreateBlock("LeftWall", stage, new Vector3(-20.5f, 0f, 0f), new Vector2(1f, 13f));
             CreateBlock("RightWall", stage, new Vector3(72.5f, 0f, 0f), new Vector2(1f, 13f));
-
-            // 追跡エリアの足場（床からジャンプで届く高さにしてある）。
-            // 重力反転で天井へ移って弾を避けながら撃ち返せるよう、床と天井の間の足場は最小限にする
-            CreateBlock("MidPlatform", stage, new Vector3(-9f, -2.4f, 0f), new Vector2(4f, 0.6f));
-            CreateBlock("Platform_PreBoss", stage, new Vector3(37f, -2.4f, 0f), new Vector2(4f, 0.6f));
-
-            // ボス部屋の足場
-            CreateBlock("BossArena_Platform_L", stage, new Vector3(51f, -2.2f, 0f), new Vector2(4f, 0.6f));
-            CreateBlock("BossArena_Platform_R", stage, new Vector3(64f, -2.2f, 0f), new Vector2(4f, 0.6f));
-
             // ボス部屋の入口の目印（当たり判定なし。見た目だけの半透明の線）
             CreateSpriteObject("BossArena_EntranceMarker", stage, new Vector3(44f, 0f, 0f), new Vector2(0.25f, 11f),
                 ArenaMarkerColor, s_squareSprite, StageOrder);
@@ -860,28 +811,6 @@ namespace GravityGame.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return tether;
-        }
-
-        /// <summary>敵のプレハブをシーンに1体置く（プレハブとのつながりを残す）。</summary>
-        private static EnemyController PlaceEnemy(EnemyController enemyPrefab, string name, Transform parent,
-            Vector3 position)
-        {
-            GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(enemyPrefab.gameObject);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.position = position;
-            return go.GetComponent<EnemyController>();
-        }
-
-        /// <summary>飛行敵のプレハブをシーンに1体置く（プレハブとのつながりを残す）。</summary>
-        private static FlyingShooterEnemy PlaceFlyingEnemy(FlyingShooterEnemy flyingEnemyPrefab, string name,
-            Transform parent, Vector3 position)
-        {
-            GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(flyingEnemyPrefab.gameObject);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.position = position;
-            return go.GetComponent<FlyingShooterEnemy>();
         }
 
         /// <summary>

@@ -50,6 +50,9 @@ namespace GravityGame.Gimmicks
         [Tooltip("ON なら、固定が外れたらすぐに落ちる。OFF なら、次の重力反転を合図に落ちる。")]
         [SerializeField] private bool _shouldDropImmediatelyOnRelease = false;
 
+        [Tooltip("????????????????????")]
+        [SerializeField] private bool _dropTowardFloor = true;
+
         [Header("落下")]
         [Tooltip("落ちるときの加速度（大きいほど速く加速する）。")]
         [SerializeField] private float _fallAcceleration = 30.0f;
@@ -515,8 +518,11 @@ namespace GravityGame.Gimmicks
         }
 
         /// <summary>今の重力の向きを返す。GravityController が無いとき（単体テスト）は下向き。</summary>
-        private static GravityDirection GetCurrentGravityDirection()
+        private GravityDirection GetCurrentGravityDirection()
         {
+            if (_shouldDropImmediatelyOnRelease && _dropTowardFloor)
+                return GravityDirection.Down;
+
             if (GravityController.Instance == null)
             {
                 return FallbackGravityDirection;

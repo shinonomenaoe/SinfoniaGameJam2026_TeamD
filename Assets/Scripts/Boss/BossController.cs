@@ -120,6 +120,8 @@ namespace GravityGame.Boss
         [Tooltip("逃走中に反撃の弾を撃つ間隔（秒）。")]
         [SerializeField] private float _chaseAttackInterval = 2.2f;
 
+        [SerializeField, Range(0.25f, 1f)] private float _finalChaseIntervalScale = 0.65f;
+
         [Tooltip("ON なら、逃走中の反撃は撃ち落とせる弾で撃つ。")]
         [SerializeField] private bool _shouldShootDestructibleInChase = true;
 
@@ -524,7 +526,14 @@ namespace GravityGame.Boss
         /// <summary>逃走の移動。地点を順番に通る。地点が無ければ右へ進む。</summary>
         private void MoveChase()
         {
-            float step = _config.ChaseMoveSpeed * Time.fixedDeltaTime;
+            float lead = float.PositiveInfinity;
+            foreach (PlayerController player in _players)
+            {
+                if (player != null && player.IsAlive)
+                    lead = Mathf.Min(lead, GetPosition().x - player.transform.position.x);
+            }
+            float speed = float.IsInfinity(lead) ? _config.ChaseMoveSpeed : _config.GetChaseSpeed(lead);
+            float step = speed * Time.fixedDeltaTime;
 
             if (_chaseWaypoints == null || _chaseWaypoints.Length == 0)
             {
@@ -575,7 +584,12 @@ namespace GravityGame.Boss
             }
 
             _chaseAttackTimer += Time.deltaTime;
-            if (_chaseAttackTimer < _chaseAttackInterval)
+            float interval = _chaseAttackInterval;
+            if (_chaseWaypoints != null && _chaseWaypoints.Length >= 3 &&
+                _waypointIndex >= _chaseWaypoints.Length - 2)
+                interval *= _finalChaseIntervalScale;
+
+            if (_chaseAttackTimer < interval)
             {
                 return;
             }

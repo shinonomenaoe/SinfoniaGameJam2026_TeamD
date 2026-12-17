@@ -32,6 +32,13 @@ namespace GravityGame.Data
         /// <summary>逃げるときの移動スピード。</summary>
         public float ChaseMoveSpeed => _chaseMoveSpeed;
 
+        [SerializeField] private AnimationCurve _distanceMultiplier = new AnimationCurve(
+            new Keyframe(5f, 1.5f), new Keyframe(10f, 1f),
+            new Keyframe(15f, 0.6f), new Keyframe(20f, 0.3f));
+
+        public float GetChaseSpeed(float lead) =>
+            _chaseMoveSpeed * Mathf.Max(0f, _distanceMultiplier.Evaluate(lead));
+
         /// <summary>ボスが画面から消えてから、見失った（ゲームオーバー）になるまでの秒数。</summary>
         public float BossLostTimeout => _bossLostTimeout;
 
