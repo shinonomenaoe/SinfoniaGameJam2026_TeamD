@@ -42,7 +42,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2d6265014d6a489c84afc8c913525cef, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier:
   _corePrefab: {fileID: 6141689156621931123, guid: 443de2e188a541c0a9deddf5deeee4c5, type: 3}
   _count: 10

@@ -167,7 +167,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 992ff9e2efeb440fb92094a84d05b054, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier:
   _hp: 1
   _contactDamage: 1
