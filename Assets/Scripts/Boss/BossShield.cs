@@ -1,4 +1,6 @@
 using System.Collections;
+using GravityGame.Core;
+using GravityGame.Gravity;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -47,10 +49,14 @@ namespace GravityGame.Boss
             _onDropStarted.Invoke();
             if (_rockPrefab != null)
             {
-                Vector3 start = transform.position + Vector3.up * (_radius + _dropHeight);
+                GravityController gravity = GravityController.Instance;
+                Vector3 direction = gravity != null && gravity.CurrentDirection == GravityDirection.Up
+                    ? Vector3.up
+                    : Vector3.down;
+                Vector3 start = transform.position - direction * (_radius + _dropHeight);
                 BossShieldBreaker rock = Instantiate(_rockPrefab, start, Quaternion.identity, transform);
                 float elapsed = 0f;
-                while (rock != null && elapsed < _timeout && !rock.Fall(transform.position, _radius))
+                while (rock != null && elapsed < _timeout && !rock.Fall(transform.position, _radius, direction))
                 {
                     elapsed += Time.deltaTime;
                     yield return null;

@@ -15,11 +15,12 @@ namespace GravityGame.Boss
                 transform.localScale = Vector3.one * (_diameter / view.sprite.bounds.size.y);
         }
 
-        public bool Fall(Vector3 center, float radius)
+        public bool Fall(Vector3 center, float radius, Vector3 direction)
         {
             _speed += _acceleration * Time.deltaTime;
-            transform.position += Vector3.down * (_speed * Time.deltaTime);
-            return transform.position.y - _diameter * 0.5f <= center.y + radius;
+            transform.position += direction * (_speed * Time.deltaTime);
+            float distanceAlongFall = Vector3.Dot(center - transform.position, direction);
+            return distanceAlongFall <= radius + _diameter * 0.5f;
         }
     }
 }
