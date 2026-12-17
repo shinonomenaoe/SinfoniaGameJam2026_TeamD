@@ -180,7 +180,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GravityGame.Gimmicks.ReleasableFallingDebris
   _unlockHp: 1
-  _shouldDropImmediatelyOnRelease: 0
+  _shouldDropImmediatelyOnRelease: 1
   _fallAcceleration: 30
   _maxFallSpeed: 20
   _groundLayers:

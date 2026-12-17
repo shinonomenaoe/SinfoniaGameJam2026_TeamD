@@ -40,21 +40,10 @@ namespace GravityGame.Boss
 
     /// <summary>
     /// ボス。InGameManager のステートに合わせて「逃走（Chase）」→「ボス戦（Battle）」と動きを変える。
-    /// 逃走中は画面から消えている時間を数え、長すぎるとゲームオーバー（見失い）にする。
     /// ボス戦では「攻撃（Attack）」「移動（Move）」「ダウン（Down）」の3つの状態を切り替えて戦う。
     /// </summary>
     public class BossController : MonoBehaviour, IDamageable
     {
-        // 見失いゲージの値の範囲（0 = 見えている、1 = 見失った）
-        private const float LostProgressEmpty = 0f;
-        private const float LostProgressFull = 1f;
-
-        // まだ一度も見失いゲージを送っていないことを表す値（0〜1 の範囲外にして、最初の1回を必ず送る）
-        private const float UnsentLostProgress = -1f;
-
-        // 見失いゲージがこれ以上変わったときだけイベントを発火する
-        private const float LostProgressTolerance = 0.001f;
-
         // ビューポート座標で画面の右端・上端を表す値（左端・下端は 0、右端・上端は 1）
         private const float ViewportMax = 1f;
 
@@ -86,9 +75,6 @@ namespace GravityGame.Boss
         [SerializeField] private Transform _visualRoot;
 
         [Header("ダメージ")]
-        [Tooltip("ON なら、逃走中（Chase）でもダメージを受ける。")]
-        [SerializeField] private bool _canTakeDamageInChase = true;
-
         [Tooltip("押し潰されたときに受けるダメージ。0 以下なら渡された値（GimmickConfig の CrushDamage）をそのまま受ける。" +
                  "GimmickConfig の値は一撃必殺の大きさなので、ボスはこの値で受けるようにしている。")]
         [SerializeField] private int _crushDamage = 6;
@@ -100,25 +86,17 @@ namespace GravityGame.Boss
         [Tooltip("地点に「着いた」とみなす距離。")]
         [SerializeField] private float _waypointReachDistance = 0.3f;
 
-        [Tooltip("ON なら、最後の地点に着いたら自動でボス戦（Battle）に入る。")]
-        [SerializeField] private bool _shouldAutoEnterBattleAtLastWaypoint = true;
-
-        [Header("フェーズ2：見失い判定")]
+        [Header("?????")]
         [Tooltip("画面に映っているかを調べるカメラ。未設定なら Camera.main を使う。")]
         [SerializeField] private Camera _targetCamera;
-
-        [Tooltip("画面の外にどれだけはみ出しても「映っている」とみなすか（ビューポート比率。0 で画面ぴったり）。")]
-        [SerializeField] private float _viewportMargin = 0.05f;
-
-        [Tooltip("画面に戻ったとき、見失いタイマーが減るスピードの倍率（大きいほどすぐ 0 に戻る）。")]
-        [SerializeField] private float _lostRecoverSpeed = 2.0f;
-
         [Header("フェーズ2：逃走中の反撃")]
         [Tooltip("ON なら、逃走中もプレイヤーを狙って反撃の弾を撃つ。")]
         [SerializeField] private bool _canShootInChase = false;
 
         [Tooltip("逃走中に反撃の弾を撃つ間隔（秒）。")]
         [SerializeField] private float _chaseAttackInterval = 2.2f;
+
+        [SerializeField, Range(0.25f, 1f)] private float _finalChaseIntervalScale = 0.65f;
 
         [Tooltip("ON なら、逃走中の反撃は撃ち落とせる弾で撃つ。")]
         [SerializeField] private bool _shouldShootDestructibleInChase = true;
@@ -217,12 +195,6 @@ namespace GravityGame.Boss
         /// <summary>ダメージを受けたときに呼ばれる。引数は押し潰されたなら true。</summary>
         public event Action<bool> OnDamaged;
 
-        /// <summary>見失いゲージが変わったときに呼ばれる。引数は 0〜1（1 で見失い）。</summary>
-        public event Action<float> OnLostProgressChanged;
-
-        /// <summary>見失い警告が切り替わったときに呼ばれる。引数は画面外で警告中なら true。</summary>
-        public event Action<bool> OnLostWarningChanged;
-
         /// <summary>倒されたときに呼ばれる。</summary>
         public event Action OnDefeated;
 
@@ -255,31 +227,13 @@ namespace GravityGame.Boss
         /// <summary>生きているなら true。</summary>
         public bool IsAlive => CurrentHp > 0;
 
-        /// <summary>画面の外にいる時間（見失いタイマー、秒）。</summary>
-        public float LostTimer { get; private set; }
-
-        /// <summary>見失いゲージの進み具合（0〜1）。1 になるとゲームオーバー。</summary>
-        public float LostProgressNormalized
-        {
-            get
-            {
-                if (_config.BossLostTimeout <= 0f)
-                {
-                    return IsLostWarningActive ? LostProgressFull : LostProgressEmpty;
-                }
-                return Mathf.Clamp01(LostTimer / _config.BossLostTimeout);
-            }
-        }
-
-        /// <summary>画面外にいて見失い警告が出ているなら true。</summary>
-        public bool IsLostWarningActive { get; private set; }
-
         // ---- 内部で使う変数 ----
         private Rigidbody2D _rigidbody;      // 付いていれば MovePosition で動かす（無くてもよい）
         private PlayerController[] _players; // 弾を撃つ相手
         private readonly List<GameObject> _spawnedObjects = new List<GameObject>(); // ボスが出した敵・瓦礫
 
         private int _waypointIndex;                // 次に向かう地点の番号
+        private bool _isWaitingAtEdge;
         private bool _hasReachedLastWaypoint;      // 逃走の最後の地点に着いたか
         private float _spawnTimer;
         private float _attackTimer;
@@ -288,8 +242,6 @@ namespace GravityGame.Boss
         private bool _shouldSpawnEnemyNext = true; // 交互に出すとき、次は敵か
         private Vector2 _hoverCenter;              // ふわふわ浮かぶ中心
         private float _hoverTime;
-        private float _lastSentLostProgress = UnsentLostProgress;
-        private bool _hasNotifiedLost;             // 見失いを InGameManager に伝えたか
         private bool _isSubscribed;
 
         // ボス戦の状態（攻撃・移動・ダウン）で使う変数
@@ -300,7 +252,6 @@ namespace GravityGame.Boss
         private Vector2 _battleMoveTarget;         // 移動中に向かう地点
 
         // 警告を何度も出さないためのフラグ
-        private bool _hasWarnedNoCamera;
         private bool _hasWarnedNoSpawnPrefab;
         private bool _hasWarnedNoProjectile;
 
@@ -377,10 +328,24 @@ namespace GravityGame.Boss
                 return;
             }
 
+            float sumX = 0f;
+            int count = 0;
+            foreach (PlayerController player in _players)
+            {
+                if (player != null && player.IsAlive)
+                {
+                    sumX += player.transform.position.x;
+                    count++;
+                }
+            }
+            if (count > 0)
+            {
+                UpdateFacing(sumX / count - transform.position.x);
+            }
+
             if (CurrentPhase == BossPhase.Chase)
             {
                 UpdateSpawning(false);
-                UpdateLostCheck();
                 UpdateChaseAttack();
             }
             else if (CurrentPhase == BossPhase.Battle)
@@ -426,13 +391,44 @@ namespace GravityGame.Boss
             }
 
             _waypointIndex = 0;
+            _isWaitingAtEdge = false;
             _hasReachedLastWaypoint = false;
             _spawnTimer = 0f;
             _chaseAttackTimer = 0f;
-            ResetLostState();
             SetPhase(BossPhase.Chase);
         }
 
+
+        private void ClearChaseThreats()
+        {
+            foreach (EnemySpawner spawner in FindObjectsByType<EnemySpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (spawner.gameObject.scene == gameObject.scene)
+                {
+                    spawner.StopSpawning();
+                    spawner.enabled = false;
+                }
+            }
+
+            RemoveThreats<EnemyController>();
+            RemoveThreats<FlyingShooterEnemy>();
+            RemoveThreats<BossProjectile>();
+            RemoveThreats<BossBulletBase>();
+            RemoveThreats<BossLaserBeam>();
+        }
+
+        private void RemoveThreats<T>() where T : Component
+        {
+            foreach (T threat in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (threat.gameObject.scene == gameObject.scene)
+                {
+                    // Destroy is deferred until the end of the frame.
+                    threat.gameObject.SetActive(false);
+                    Destroy(threat.gameObject);
+                }
+            }
+        }
         /// <summary>
         /// フェーズ3（ボス戦）を始める。InGameManager もボス戦ステートにする。
         /// </summary>
@@ -443,6 +439,7 @@ namespace GravityGame.Boss
                 return;
             }
 
+            ClearChaseThreats();
             _waypointIndex = 0;
             _spawnTimer = 0f;
             _attackTimer = 0f;
@@ -451,7 +448,6 @@ namespace GravityGame.Boss
             _shotsSinceLaser = 0;
             _hoverCenter = transform.position;
             _hoverTime = 0f;
-            ResetLostState();
 
             // 逃走中に受けたダメージは持ち越さない
             if (_shouldResetHpOnBattleStart)
@@ -524,11 +520,39 @@ namespace GravityGame.Boss
         /// <summary>逃走の移動。地点を順番に通る。地点が無ければ右へ進む。</summary>
         private void MoveChase()
         {
-            float step = _config.ChaseMoveSpeed * Time.fixedDeltaTime;
+            float lead = float.PositiveInfinity;
+            foreach (PlayerController player in _players)
+            {
+                if (player != null && player.IsAlive)
+                    lead = Mathf.Min(lead, GetPosition().x - player.transform.position.x);
+            }
+            Camera camera = _targetCamera != null ? _targetCamera : Camera.main;
+            if (camera == null || float.IsInfinity(lead))
+            {
+                return;
+            }
+
+            float depth = camera.WorldToViewportPoint(transform.position).z;
+            float edge = camera.ViewportToWorldPoint(new Vector3(1f, 0.5f, depth)).x - _config.EdgeInset;
+            Vector2 current = GetPosition();
+            if (current.x >= edge)
+            {
+                _isWaitingAtEdge = lead > _config.EscapeDistance;
+                MoveTo(new Vector2(edge, current.y));
+                return;
+            }
+            if (_isWaitingAtEdge && lead > _config.EscapeDistance)
+            {
+                return;
+            }
+
+            _isWaitingAtEdge = false;
+            float speed = _config.GetChaseSpeed(lead);
+            float step = speed * Time.fixedDeltaTime;
 
             if (_chaseWaypoints == null || _chaseWaypoints.Length == 0)
             {
-                MoveTo(GetPosition() + Vector2.right * step);
+                MoveTo(new Vector2(Mathf.Min(current.x + step, edge), current.y));
                 return;
             }
 
@@ -541,7 +565,9 @@ namespace GravityGame.Boss
             if (waypoint != null)
             {
                 Vector2 target = waypoint.position;
-                MoveTo(Vector2.MoveTowards(GetPosition(), target, step));
+                Vector2 next = Vector2.MoveTowards(current, target, step);
+                next.x = Mathf.Min(next.x, edge);
+                MoveTo(next);
 
                 if (Vector2.Distance(GetPosition(), target) > _waypointReachDistance)
                 {
@@ -555,11 +581,6 @@ namespace GravityGame.Boss
             {
                 _waypointIndex = _chaseWaypoints.Length - 1;
                 _hasReachedLastWaypoint = true;
-
-                if (_shouldAutoEnterBattleAtLastWaypoint)
-                {
-                    EnterBattlePhase();
-                }
             }
         }
 
@@ -575,13 +596,12 @@ namespace GravityGame.Boss
             }
 
             _chaseAttackTimer += Time.deltaTime;
-            if (_chaseAttackTimer < _chaseAttackInterval)
-            {
-                return;
-            }
+            float interval = _chaseAttackInterval;
+            if (_chaseWaypoints != null && _chaseWaypoints.Length >= 3 &&
+                _waypointIndex >= _chaseWaypoints.Length - 2)
+                interval *= _finalChaseIntervalScale;
 
-            // 画面外にいる（見失い警告中）なら撃たずに待つ
-            if (IsLostWarningActive)
+            if (_chaseAttackTimer < interval)
             {
                 return;
             }
@@ -594,99 +614,6 @@ namespace GravityGame.Boss
 
             _chaseAttackTimer = 0f;
             FireAtNearestPlayer(_shouldShootDestructibleInChase);
-        }
-
-        /// <summary>
-        /// 見失い判定。画面外にいる間はタイマーを増やし、画面に戻ったら減らす。
-        /// タイマーが BossConfig の BossLostTimeout を超えたら InGameManager に見失いを伝える。
-        /// </summary>
-        private void UpdateLostCheck()
-        {
-            Camera outputCamera = _targetCamera;
-            if (outputCamera == null)
-            {
-                outputCamera = Camera.main;
-            }
-            if (outputCamera == null)
-            {
-                if (!_hasWarnedNoCamera)
-                {
-                    Debug.LogWarning($"{name}: カメラが見つからないため、見失い判定をしません。");
-                    _hasWarnedNoCamera = true;
-                }
-                return;
-            }
-
-            bool isVisible = IsVisibleFrom(outputCamera);
-
-            if (isVisible)
-            {
-                LostTimer = Mathf.Max(0f, LostTimer - Time.deltaTime * _lostRecoverSpeed);
-            }
-            else
-            {
-                LostTimer += Time.deltaTime;
-            }
-
-            SetLostWarning(!isVisible);
-            SendLostProgressIfChanged();
-
-            if (!_hasNotifiedLost && !isVisible && LostTimer >= _config.BossLostTimeout)
-            {
-                _hasNotifiedLost = true;
-                if (InGameManager.Instance != null)
-                {
-                    InGameManager.Instance.NotifyBossLost();
-                }
-            }
-        }
-
-        /// <summary>ボスがカメラに映っているか調べる。</summary>
-        private bool IsVisibleFrom(Camera outputCamera)
-        {
-            Vector3 viewport = outputCamera.WorldToViewportPoint(transform.position);
-            if (viewport.z < 0f)
-            {
-                return false; // z が負ならカメラの後ろ
-            }
-
-            bool isInsideX = viewport.x >= -_viewportMargin && viewport.x <= ViewportMax + _viewportMargin;
-            bool isInsideY = viewport.y >= -_viewportMargin && viewport.y <= ViewportMax + _viewportMargin;
-            return isInsideX && isInsideY;
-        }
-
-        /// <summary>見失い警告のオン・オフを切り替える（変わったときだけイベントを発火）。</summary>
-        private void SetLostWarning(bool isActive)
-        {
-            if (IsLostWarningActive == isActive)
-            {
-                return;
-            }
-
-            IsLostWarningActive = isActive;
-            OnLostWarningChanged?.Invoke(isActive);
-        }
-
-        /// <summary>見失いゲージが変わっていたらイベントを発火する。</summary>
-        private void SendLostProgressIfChanged()
-        {
-            float progress = LostProgressNormalized;
-            if (Mathf.Abs(progress - _lastSentLostProgress) < LostProgressTolerance)
-            {
-                return;
-            }
-
-            _lastSentLostProgress = progress;
-            OnLostProgressChanged?.Invoke(progress);
-        }
-
-        /// <summary>見失いタイマーと警告をリセットする。</summary>
-        private void ResetLostState()
-        {
-            LostTimer = 0f;
-            _hasNotifiedLost = false;
-            SetLostWarning(false);
-            SendLostProgressIfChanged();
         }
 
         // =====================================================================
@@ -1087,17 +1014,7 @@ namespace GravityGame.Boss
         /// <param name="isCrush">押し潰し攻撃なら true。</param>
         public void TakeDamage(int amount, Vector2 knockback = default, bool isCrush = false)
         {
-            if (!IsAlive)
-            {
-                return;
-            }
-
-            // 動き出す前と、ダメージ無効の逃走中は受けない
-            if (CurrentPhase == BossPhase.Idle)
-            {
-                return;
-            }
-            if (CurrentPhase == BossPhase.Chase && !_canTakeDamageInChase)
+            if (!IsAlive || CurrentPhase != BossPhase.Battle)
             {
                 return;
             }
@@ -1186,7 +1103,6 @@ namespace GravityGame.Boss
         {
             // 光っている途中なら元の色に戻してから倒れる（倒れたときの色を後から上書きしないため）
             RestoreFlashColor();
-            ResetLostState();
             SetPhase(BossPhase.Defeated);
             OnDefeated?.Invoke();
 
@@ -1216,9 +1132,6 @@ namespace GravityGame.Boss
         /// </summary>
         private void MoveTo(Vector2 nextPosition)
         {
-            float moveX = nextPosition.x - GetPosition().x;
-            UpdateFacing(moveX);
-
             if (_rigidbody != null)
             {
                 _rigidbody.MovePosition(nextPosition);
@@ -1229,7 +1142,7 @@ namespace GravityGame.Boss
             }
         }
 
-        /// <summary>見た目を進む向きに合わせる（右へ進むなら +、左なら -）。</summary>
+        // ???????????????????
         private void UpdateFacing(float moveX)
         {
             if (_visualRoot == null || Mathf.Abs(moveX) < FacingMoveThreshold)

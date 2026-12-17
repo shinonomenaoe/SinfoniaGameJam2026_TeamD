@@ -453,10 +453,10 @@ MonoBehaviour:
   _hoverAmplitude: 0.7
   _hoverSpeed: 2.2
   _detectRange: 16
-  _fireInterval: 2
+  _fireInterval: 4
   _projectilePrefab: {fileID: 7571343511105183768, guid: f25dec65c80292c4fa336a89bf80ed36, type: 3}
   _firePoint: {fileID: 2179222445199167242}
-  _projectileSpeed: 6.5
+  _projectileSpeed: 3.5
   _projectileDamage: 1
   _shouldShootDestructible: 1
   _isTelegraphEnabled: 1

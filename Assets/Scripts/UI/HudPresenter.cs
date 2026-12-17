@@ -100,16 +100,6 @@ namespace GravityGame.UI
         [Tooltip("ボスが逃げている間（追跡パート）も HP バーを表示するか。")]
         [SerializeField] private bool _shouldShowBossHpInChase = true;
 
-        [Header("ボスの見失い警告")]
-        [Tooltip("「ボスを見失いそう！」の警告パネル（画面外にいる間だけ表示する）。")]
-        [SerializeField] private GameObject _bossLostWarningPanel;
-
-        [Tooltip("見失いゲージ（Slider 版）。1 で見失い。")]
-        [SerializeField] private Slider _bossLostSlider;
-
-        [Tooltip("見失いゲージ（Image の fillAmount 版）。1 で見失い。")]
-        [SerializeField] private Image _bossLostFillImage;
-
         /// <summary>HUD のデータ（Model）。</summary>
         public HudModel Model { get; private set; }
 
@@ -184,15 +174,12 @@ namespace GravityGame.UI
             Model.OnTeamHpChanged += RefreshTeamHp;
             Model.OnGravityStateChanged += RefreshGravity;
             Model.OnBossHpChanged += RefreshBossHp;
-            Model.OnBossLostWarningChanged += RefreshBossLostWarning;
 
             // ゲーム → Model
             if (_bossController != null)
             {
                 _bossController.OnHpChanged += HandleBossHpChanged;
                 _bossController.OnPhaseChanged += HandleBossPhaseChanged;
-                _bossController.OnLostProgressChanged += HandleBossLostProgressChanged;
-                _bossController.OnLostWarningChanged += HandleBossLostWarningChanged;
             }
 
             _subscribedManager = InGameManager.Instance;
@@ -217,15 +204,12 @@ namespace GravityGame.UI
                 Model.OnTeamHpChanged -= RefreshTeamHp;
                 Model.OnGravityStateChanged -= RefreshGravity;
                 Model.OnBossHpChanged -= RefreshBossHp;
-                Model.OnBossLostWarningChanged -= RefreshBossLostWarning;
             }
 
             if (_bossController != null)
             {
                 _bossController.OnHpChanged -= HandleBossHpChanged;
                 _bossController.OnPhaseChanged -= HandleBossPhaseChanged;
-                _bossController.OnLostProgressChanged -= HandleBossLostProgressChanged;
-                _bossController.OnLostWarningChanged -= HandleBossLostWarningChanged;
             }
 
             if (_subscribedManager != null)
@@ -242,7 +226,6 @@ namespace GravityGame.UI
             if (_bossController != null)
             {
                 Model.SetBossHp(_bossController.CurrentHp, _bossController.MaxHp, ShouldShowBossHp(_bossController.CurrentPhase));
-                Model.SetBossLostWarning(_bossController.LostProgressNormalized, _bossController.IsLostWarningActive);
             }
             InGameManager manager = InGameManager.Instance;
             if (manager != null)
@@ -269,16 +252,6 @@ namespace GravityGame.UI
         private void HandleBossPhaseChanged(BossPhase previousPhase, BossPhase nextPhase)
         {
             Model.SetBossHp(_bossController.CurrentHp, _bossController.MaxHp, ShouldShowBossHp(nextPhase));
-        }
-
-        private void HandleBossLostProgressChanged(float progress)
-        {
-            Model.SetBossLostWarning(progress, _bossController.IsLostWarningActive);
-        }
-
-        private void HandleBossLostWarningChanged(bool isWarning)
-        {
-            Model.SetBossLostWarning(_bossController.LostProgressNormalized, isWarning);
         }
 
         private void HandleGameStateChanged(GameState previousState, GameState nextState)
@@ -368,16 +341,6 @@ namespace GravityGame.UI
             float sizeY = Mathf.Abs(scale.y);
             scale.y = isDown ? sizeY : -sizeY;
             iconTransform.localScale = scale;
-        }
-
-        private void RefreshBossLostWarning(float progress, bool isWarning)
-        {
-            SetActive(_bossLostWarningPanel, isWarning);
-            SetSlider(_bossLostSlider, progress);
-            if (_bossLostFillImage != null)
-            {
-                _bossLostFillImage.fillAmount = progress;
-            }
         }
 
         // =====================================================================

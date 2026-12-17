@@ -155,16 +155,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GravityGame.Boss.BossController
   _config: {fileID: 11400000, guid: 429c02bcffaf26841a48b2676fd40af9, type: 2}
   _visualRoot: {fileID: 4577895845905315756}
-  _canTakeDamageInChase: 1
   _crushDamage: 6
   _chaseWaypoints: []
   _waypointReachDistance: 0.3
-  _shouldAutoEnterBattleAtLastWaypoint: 1
   _targetCamera: {fileID: 0}
-  _viewportMargin: 0.05
-  _lostRecoverSpeed: 2
   _canShootInChase: 0
-  _chaseAttackInterval: 2.2
+  _chaseAttackInterval: 3
+  _finalChaseIntervalScale: 0.65
   _shouldShootDestructibleInChase: 1
   _enemyPrefab: {fileID: 0}
   _debrisPrefab: {fileID: 0}
@@ -192,8 +189,11 @@ MonoBehaviour:
   _bulletPrefabs:
   - {fileID: 8503432927568585643, guid: 458c8a48de6120c438623aa0e43c1891, type: 3}
   - {fileID: 4396396126290704114, guid: 160364ab99bdcd1438caa6d206b85a23, type: 3}
+  - {fileID: 4396396126290704114, guid: 160364ab99bdcd1438caa6d206b85a23, type: 3}
+  - {fileID: 4396396126290704114, guid: 160364ab99bdcd1438caa6d206b85a23, type: 3}
+  - {fileID: 4396396126290704114, guid: 160364ab99bdcd1438caa6d206b85a23, type: 3}
   _laserPrefab: {fileID: 1013056272151233569, guid: 307d63d86150bb340a253eb09f993604, type: 3}
-  _shotsBeforeLaser: 2
+  _shotsBeforeLaser: 4
 --- !u!1 &6836133270309687359
 GameObject:
   m_ObjectHideFlags: 0

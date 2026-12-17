@@ -107,15 +107,6 @@ namespace GravityGame.Core
             }
         }
 
-        /// <summary>ボスを見失った（逃げられた）ときに呼ぶ。ゲームオーバーになる。</summary>
-        public void NotifyBossLost()
-        {
-            if (IsPlaying())
-            {
-                ChangeState(GameState.GameOver);
-            }
-        }
-
         /// <summary>
         /// チーム共有HPを減らす。0 になったらゲームオーバーにする。
         /// 無敵時間はプレイヤーごとに PlayerController 側で管理する。

@@ -26,7 +26,6 @@ namespace GravityGame.UI
 
         // ゲームオーバーの理由の文字
         private const string TeamDownReason = "チームHP 0...";
-        private const string BossLostReason = "ボスを見失った...";
 
         // 操作説明の文字（共通射撃モード：1つの攻撃キーで2人同時に撃つ）
         private const string SharedFireGuide =
@@ -350,9 +349,7 @@ namespace GravityGame.UI
             SetText(_clearStatsText, _clearStatsTmpText,
                 $"撃破: {_defeatedEnemies} 体   /   迎撃: {_interceptedProjectiles} 発");
 
-            // チーム共有 HP が 0 なら「チームHP 0」、そうでなければ「ボスを見失った」
-            bool isTeamDown = InGameManager.Instance != null && !InGameManager.Instance.IsTeamAlive;
-            SetText(_gameOverReasonText, _gameOverReasonTmpText, isTeamDown ? TeamDownReason : BossLostReason);
+            SetText(_gameOverReasonText, _gameOverReasonTmpText, TeamDownReason);
         }
 
         private void SetBannerVisible(bool isVisible)

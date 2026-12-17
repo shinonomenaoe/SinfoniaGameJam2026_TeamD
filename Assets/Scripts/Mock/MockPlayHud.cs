@@ -55,8 +55,6 @@ namespace GravityGame.Mock
         private const int TitleFontSize = 36;
         private const int ButtonFontSize = 22;
 
-        // 見失いゲージがこれより大きければ、警告を出す（0 ぴったりの比較を避けるための小さな値）
-        private const float BossLostVisibleThreshold = 0.001f;
 
         // 0〜1 の割合を「%」で表示するための倍率
         private const float PercentScale = 100f;
@@ -337,21 +335,6 @@ namespace GravityGame.Mock
             canFlipDown = gravity.CanFlipDown;
         }
 
-        /// <summary>ボスの見失いゲージ（0〜1）と、警告中かどうか。</summary>
-        private void GetBossLostState(out float progress, out bool isWarning)
-        {
-            HudModel model = GetModel();
-            if (model != null)
-            {
-                progress = model.BossLostProgress;
-                isWarning = model.IsBossLostWarning;
-                return;
-            }
-
-            progress = _bossController != null ? _bossController.LostProgressNormalized : 0f;
-            isWarning = _bossController != null && _bossController.IsLostWarningActive;
-        }
-
         /// <summary>
         /// ボスの HP バーを出すなら true。HP と最大 HP も返す。
         /// 逃走中（Chase）から撃って削れていることが分かるように、逃走中もボス戦中も表示する。
@@ -495,19 +478,6 @@ namespace GravityGame.Mock
             // ここから下は、中央パネルの下に上から順番に積んで並べる（出ていない部品の分は詰める）
             float nextY = BelowCenterPanelY;
 
-            // ---- ボスを見失いそうな警告（追跡中だけ） ----
-            if (state == GameState.Chase)
-            {
-                GetBossLostState(out float lostProgress, out bool isLostWarning);
-                if (isLostWarning || lostProgress > BossLostVisibleThreshold)
-                {
-                    Rect warningRect = new Rect(width * 0.5f - 260f, nextY, 520f, 64f);
-                    DrawBossLostWarning(warningRect, lostProgress);
-                    nextY += warningRect.height + StackSpacing;
-                }
-            }
-
-            // ---- ボスの HP バー（追跡中もボス戦中も出す。見失い警告の下） ----
             bool isPlaying = state == GameState.Chase || state == GameState.Boss;
             if (isPlaying && GetBossHpState(out int bossHp, out int bossMaxHp))
             {
@@ -568,11 +538,7 @@ namespace GravityGame.Mock
             GUI.Label(new Rect(box.x, box.y + 25f, box.width, 60f), "GAME OVER", _titleStyle);
             GUI.color = oldColor;
 
-            // チーム共有HPが 0 になっていたら「チームHP 0」、そうでなければ「ボスを見失った」
-            bool isTeamDown = InGameManager.Instance != null
-                ? !InGameManager.Instance.IsTeamAlive
-                : (_player1 == null || !_player1.IsAlive);
-            string reason = isTeamDown ? "チームHP 0..." : "ボスを見失った...";
+            const string reason = "???HP 0...";
             GUI.Label(new Rect(box.x, box.y + 95f, box.width, 30f), reason, _centerStyle);
 
             DrawRetryButton(new Rect(box.x + box.width * 0.5f - 120f, box.y + 145f, 240f, 56f));
@@ -670,19 +636,6 @@ namespace GravityGame.Mock
                 GUI.Label(new Rect(x, y + 76f, innerWidth, 24f), _lastDefeatMessage, _centerStyle);
                 GUI.color = oldColor;
             }
-        }
-
-        /// <summary>ボスを見失いそうなときの警告。</summary>
-        private void DrawBossLostWarning(Rect area, float progress)
-        {
-            DrawDarkBox(area);
-
-            Color oldColor = GUI.color;
-            GUI.color = WarningColor;
-            GUI.Label(new Rect(area.x, area.y + 4f, area.width, 28f), "⚠ ボスを見失いそう！急いで追え！", _centerStyle);
-            GUI.color = oldColor;
-
-            DrawBar(new Rect(area.x + 20f, area.y + 38f, area.width - 40f, 16f), progress, WarningColor);
         }
 
         /// <summary>ボスの HP バー。</summary>

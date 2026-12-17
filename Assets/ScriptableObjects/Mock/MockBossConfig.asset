@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MockBossConfig
   m_EditorClassIdentifier: Assembly-CSharp::GravityGame.Data.BossConfig
   _maxHp: 70
-  _chaseMoveSpeed: 3
+  _chaseMoveSpeed: 5.5
   _bossLostTimeout: 8
   _spawnInterval: 4.5
   _attackInterval: 2.2

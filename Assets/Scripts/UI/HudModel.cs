@@ -68,19 +68,6 @@ namespace GravityGame.UI
         public event Action<int, int, bool> OnBossHpChanged;
 
         // =====================================================================
-        // ボスの見失い警告
-        // =====================================================================
-
-        /// <summary>見失いゲージの進み具合（0〜1）。</summary>
-        public float BossLostProgress { get; private set; }
-
-        /// <summary>見失い警告中なら true。</summary>
-        public bool IsBossLostWarning { get; private set; }
-
-        /// <summary>見失い警告が変わったときに呼ばれる。引数は（ゲージ 0〜1, 警告中か）。</summary>
-        public event Action<float, bool> OnBossLostWarningChanged;
-
-        // =====================================================================
         // ゲームステート
         // =====================================================================
 
@@ -140,19 +127,6 @@ namespace GravityGame.UI
             OnBossHpChanged?.Invoke(BossHp, BossMaxHp, IsBossHpVisible);
         }
 
-        /// <summary>ボスの見失い警告を更新する。</summary>
-        public void SetBossLostWarning(float progress, bool isWarning)
-        {
-            if (Mathf.Abs(BossLostProgress - progress) < FloatTolerance && IsBossLostWarning == isWarning)
-            {
-                return;
-            }
-
-            BossLostProgress = progress;
-            IsBossLostWarning = isWarning;
-            OnBossLostWarningChanged?.Invoke(BossLostProgress, IsBossLostWarning);
-        }
-
         /// <summary>ゲームステートを更新する。</summary>
         public void SetGameState(GameState state)
         {
@@ -173,7 +147,6 @@ namespace GravityGame.UI
             OnTeamHpChanged?.Invoke(TeamHp, TeamMaxHp);
             OnGravityStateChanged?.Invoke(CurrentGravity, GravityCooldownNormalized, CanFlipUp, CanFlipDown);
             OnBossHpChanged?.Invoke(BossHp, BossMaxHp, IsBossHpVisible);
-            OnBossLostWarningChanged?.Invoke(BossLostProgress, IsBossLostWarning);
             OnGameStateChanged?.Invoke(CurrentGameState);
         }
 
