@@ -24,7 +24,7 @@ public class Result : MonoBehaviour
 
     public void GameClear(int _maxscore)
     {
-        _scoreText.text = ("GameOver");
+        _scoreText.text = ("GameClear");
         _gameObject.SetActive(true);
         int currentScore = 0;
         DOTween.To(() => currentScore, x =>
