@@ -71,6 +71,57 @@ namespace GravityGame.Gimmicks
             _lastGravitySpeed = _gravityBody.GetSpeedAlongGravity();
         }
 
+        private bool _spent;
+
+        protected void HandleBreakableHit(Collider2D other, bool landed)
+        {
+            if (_spent || !_gravityBody.IsGravityEnabled || _lastGravitySpeed <= 0f)
+            {
+                return;
+            }
+
+            IDamageable target = other.GetComponentInParent<IDamageable>();
+            if (IsEnemy(target))
+            {
+                _spent = true;
+                target.TakeDamage(Config.CrushDamage, -_gravityBody.GravityUpDirection * Config.CrushKnockback, true);
+                OnCrushedTarget?.Invoke(other.gameObject);
+            }
+            else if (landed)
+            {
+                _spent = true;
+            }
+            else
+            {
+                return;
+            }
+
+            Destroy(gameObject);
+        }
+
+        internal static bool IsEnemy(IDamageable target)
+        {
+            return target is Enemies.EnemyController || target is Enemies.FlyingShooterEnemy ||
+                   target is Boss.BossController;
+        }
+
+        internal static bool IsLanding(Collision2D collision, Vector2 up)
+        {
+            if (collision.rigidbody != null && collision.rigidbody.bodyType != RigidbodyType2D.Static)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                if (Vector2.Dot(collision.GetContact(i).normal, up) > 0.5f)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         protected virtual void OnCollisionEnter2D(Collision2D collision)
         {
             // 重力で動いていないときは押し潰さない

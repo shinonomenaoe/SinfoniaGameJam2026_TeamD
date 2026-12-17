@@ -81,5 +81,15 @@ namespace GravityGame.Gimmicks
 
             OnCollapsed?.Invoke();
         }
+
+        protected override void OnCollisionEnter2D(Collision2D collision)
+        {
+            HandleBreakableHit(collision.collider, IsLanding(collision, _gravityBody.GravityUpDirection));
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            HandleBreakableHit(other, false);
+        }
     }
 }

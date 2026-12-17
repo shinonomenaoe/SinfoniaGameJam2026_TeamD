@@ -11,7 +11,7 @@ namespace GravityGame.Gimmicks
     /// 固定解除・使い切りの落下瓦礫。
     /// 最初は空中に固定されている（Kinematic）。プレイヤーの弾などでダメージを受けると固定が外れる。
     /// 固定が外れた後、重力反転を合図に（設定によってはすぐに）重力の方向へ落ちる。
-    /// 落ちている途中に触れた雑魚敵を一撃で押し潰し、地形にぶつかったら周りの雑魚敵も押し潰して消える（1回きり）。
+    /// 敵や地形への着弾時に消え、復活用コンポーネントがあれば再装填する。
     /// 落ちる先は、落下軌道のラインと着弾地点の円（LineRenderer）で予告する。
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
@@ -26,6 +26,7 @@ namespace GravityGame.Gimmicks
             Released,
             /// <summary>落ちている。</summary>
             Falling,
+            Waiting,
         }
 
         // 自動で作るラインのマテリアルに使うシェーダー
@@ -124,7 +125,7 @@ namespace GravityGame.Gimmicks
         private Rigidbody2D _rigidbody;
         private int _currentUnlockHp;           // 固定が外れるまでの残りダメージ
         private Vector2 _fallDirection;         // 落ちる向き（落ち始めたときに決める）
-        private float _lastFallSpeed;           // 1つ前の FixedUpdate の落下スピード（敵にぶつかって止まったときに戻す）
+        private float _lastFallSpeed;           // 1つ前の FixedUpdate の落下スピード
         private bool _hasLanded;                // もう着弾したか（二重に着弾しないため）
         private bool _isSubscribed;             // GravityController のイベントを購読しているか
         private Material _runtimeLineMaterial;  // 自分で作ったラインのマテリアル（OnDestroy で消す）
@@ -259,40 +260,37 @@ namespace GravityGame.Gimmicks
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
-            HandleHit(collision.collider);
+            HandleHit(collision.collider, GravityObjectBase.IsLanding(collision, -_fallDirection));
         }
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            HandleHit(other);
+            HandleHit(other, false);
         }
 
         /// <summary>
-        /// 落下中に何かに触れたとき。雑魚敵なら押し潰して落ち続け、地形なら着弾する。
+        /// 敵への直撃または落下方向の地形との衝突で着弾する。
         /// </summary>
-        private void HandleHit(Collider2D other)
+        private void HandleHit(Collider2D other, bool landed)
         {
             if (State != DebrisState.Falling || _hasLanded)
             {
                 return;
             }
 
-            if (TryCrushEnemy(other))
+            IDamageable target = other.GetComponentInParent<IDamageable>();
+            if (GravityObjectBase.IsEnemy(target))
             {
-                // 敵にぶつかって止まらないように、ぶつかる前のスピードに戻して落ち続ける
-                _rigidbody.linearVelocity = _fallDirection * _lastFallSpeed;
-                return;
+                _hasLanded = true;
+                target.TakeDamage(_crushDamage, _fallDirection * _lastFallSpeed, true);
+                Land(target);
             }
-
-            if (IsInLayerMask(other.gameObject.layer, _groundLayers))
+            else if (landed && IsInLayerMask(other.gameObject.layer, _groundLayers))
             {
                 Land();
             }
         }
 
-        /// <summary>
-        /// 相手が生きている雑魚敵（歩く敵・飛ぶ敵）なら一撃で押し潰して true を返す。
-        /// </summary>
         private bool TryCrushEnemy(Collider2D other)
         {
             Vector2 knockback = _fallDirection * _lastFallSpeed;
@@ -320,8 +318,8 @@ namespace GravityGame.Gimmicks
             return false;
         }
 
-        /// <summary>着弾。周りの雑魚敵も押し潰して、1回きりで消える。</summary>
-        private void Land()
+        /// <summary>着弾。周りの雑魚敵も押し潰して、消える。</summary>
+        private void Land(IDamageable directHit = null)
         {
             _hasLanded = true;
 
@@ -333,11 +331,36 @@ namespace GravityGame.Gimmicks
             for (int i = 0; i < count; i++)
             {
                 // 同じ敵に何度当たっても、倒れた後は TakeDamage が何もしないので大丈夫
-                TryCrushEnemy(_splashHits[i]);
+                if (directHit == null || _splashHits[i].GetComponentInParent<IDamageable>() != directHit)
+                {
+                    TryCrushEnemy(_splashHits[i]);
+                }
             }
 
             OnDestroyed?.Invoke(this);
-            Destroy(gameObject);
+            if (!TryGetComponent(out RespawningFallingWall wall))
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            State = DebrisState.Waiting;
+            _rigidbody.linearVelocity = Vector2.zero;
+            _rigidbody.bodyType = RigidbodyType2D.Kinematic;
+            _rigidbody.simulated = false;
+            SetPreviewVisible(false);
+            wall.BeginCooldown();
+        }
+
+        internal void Rearm(Vector2 position)
+        {
+            _rigidbody.position = position;
+            _currentUnlockHp = _unlockHp;
+            _hasLanded = false;
+            State = DebrisState.Locked;
+            _rigidbody.simulated = true;
+            UpdatePreview();
+            SetPreviewVisible(_isPreviewEnabled);
         }
 
         // =====================================================================

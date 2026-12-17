@@ -280,7 +280,8 @@ namespace GravityGame.Editor
 
             // 4. ギミック
             BuildAttractionMinePrefab();
-            BuildFallingDebrisPrefab();
+            BuildFallingDebrisPrefab(false);
+            BuildFallingDebrisPrefab(true);
             BuildBreakableWallPrefab(gimmickConfig);
 
             // 5. ボス
@@ -734,7 +735,7 @@ namespace GravityGame.Editor
         /// 撃つと落とせる瓦礫のプレハブを作る。
         /// 落下軌道と着弾地点の予兆ラインは ReleasableFallingDebris が実行時に自動で作る。
         /// </summary>
-        private static void BuildFallingDebrisPrefab()
+        private static void BuildFallingDebrisPrefab(bool respawns)
         {
             GameObject root = CreateSpriteObject("ReleasableFallingDebris", null, Vector3.zero, FallingDebrisSize,
                 DebrisColor, s_squareSprite, GimmickOrder);
@@ -757,7 +758,14 @@ namespace GravityGame.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SetLayerRecursively(root, DefaultLayer);
-            SavePrefab<ReleasableFallingDebris>(root, FallingDebrisPrefabPath);
+            if (respawns)
+            {
+                root.name = "RespawningFallingWall";
+                root.transform.localScale = new Vector3(BreakableWallSize.x, BreakableWallSize.y, 1f);
+                root.AddComponent<RespawningFallingWall>();
+            }
+            SavePrefab<ReleasableFallingDebris>(root, respawns
+                ? GimmickFolder + "/RespawningFallingWall.prefab" : FallingDebrisPrefabPath);
         }
 
         /// <summary>

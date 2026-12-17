@@ -2,22 +2,19 @@ using UnityEngine;
 
 namespace GravityGame.Gimmicks
 {
-    /// <summary>
-    /// 重力反転で落ちる（上がる）瓦礫。
-    /// ボスがたくさん生み出すので、一定時間で自動的に消えるようにできる。
-    /// </summary>
     public class GravityDebris : GravityObjectBase
     {
-        [Header("寿命")]
-        [Tooltip("ON なら、GimmickConfig の DebrisLifeTime 秒後に自動で消える。")]
-        [SerializeField] private bool _shouldUseLifeTime = true;
+        // Legacy serialized key required by MockSceneBuilder.
+        [SerializeField, HideInInspector] private bool _shouldUseLifeTime;
 
-        private void Start()
+        protected override void OnCollisionEnter2D(Collision2D collision)
         {
-            if (_shouldUseLifeTime)
-            {
-                Destroy(gameObject, Config.DebrisLifeTime);
-            }
+            HandleBreakableHit(collision.collider, IsLanding(collision, _gravityBody.GravityUpDirection));
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            HandleBreakableHit(other, false);
         }
     }
 }
