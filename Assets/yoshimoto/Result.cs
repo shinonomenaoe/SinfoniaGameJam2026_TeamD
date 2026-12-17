@@ -7,11 +7,12 @@ public class Result : MonoBehaviour
 {
     public static Result Instance { get; private set; }
     [SerializeField] TMP_Text _enemysKillText;
-    [SerializeField] GameObject _gameOverObject;
-    [SerializeField] GameObject _gameClearObject;
+    [SerializeField] TMP_Text _scoreText;
+    [SerializeField] GameObject _gameObject;
     public void GameOver(int _maxscore)
     {
-        _gameOverObject.SetActive(true);
+        _scoreText.text = ("GameOver");
+        _gameObject.SetActive(true);
         int currentScore = 0;
         DOTween.To(() => currentScore,x =>
             {
@@ -23,7 +24,8 @@ public class Result : MonoBehaviour
 
     public void GameClear(int _maxscore)
     {
-        _gameClearObject.SetActive(true);
+        _scoreText.text = ("GameOver");
+        _gameObject.SetActive(true);
         int currentScore = 0;
         DOTween.To(() => currentScore, x =>
         {
