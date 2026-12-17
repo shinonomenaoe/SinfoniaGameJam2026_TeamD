@@ -225,6 +225,12 @@ namespace GravityGame.Player
             RestoreVisualColor();
         }
 
+        public void GrantInvincibility(float seconds)
+        {
+            if (IsAlive)
+                _invincibleTimer = Mathf.Max(_invincibleTimer, seconds);
+        }
+
         private void Update()
         {
             // 無敵時間を減らす
