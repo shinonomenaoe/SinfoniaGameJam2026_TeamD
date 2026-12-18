@@ -153,14 +153,22 @@ namespace GravityGame.Boss
                 Vector2 pos = _center + new Vector2(side * _half.x, (i + 0.5f) * step - _half.y);
                 shots[i] = Spawn(weak ? _art.ShutterWeak : _art.ShutterNormal, pos, step);
             }
-            float duration = 3.6f / Mathf.Min(_art.ShutterNormal.SpeedMultiplier, _art.ShutterWeak.SpeedMultiplier);
+            const float travelFraction = 0.8f;
+            const float crossingSeconds = 3.6f;
+            float duration = crossingSeconds * travelFraction / Mathf.Min(_art.ShutterNormal.SpeedMultiplier, _art.ShutterWeak.SpeedMultiplier);
             for (float t = 0; t < duration; t += _dt)
             {
                 foreach (var shot in shots)
                 {
                     if (!shot.gameObject.activeSelf) continue;
                     var bullet = shot.GetComponent<BossPatternBullet>();
-                    shot.position = new Vector2(_center.x + side * _half.x * (1 - 2 * t * bullet.SpeedMultiplier / 3.6f), shot.position.y);
+                    float progress = t * bullet.SpeedMultiplier / crossingSeconds;
+                    if (progress >= travelFraction)
+                    {
+                        shot.gameObject.SetActive(false);
+                        continue;
+                    }
+                    shot.position = new Vector2(_center.x + side * _half.x * (1 - 2 * progress), shot.position.y);
                     Hit(shot.position, step * bullet.Diameter * 0.45f, bullet);
                 }
                 yield return null;

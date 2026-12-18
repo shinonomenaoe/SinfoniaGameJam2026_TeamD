@@ -103,7 +103,7 @@ namespace GravityGame.Player
             }
 
             // 地形に当たったら消える
-            if (IsInLayerMask(otherObject.layer, _groundLayers))
+            if (!other.isTrigger && IsInLayerMask(otherObject.layer, _groundLayers))
             {
                 Destroy(gameObject);
             }
