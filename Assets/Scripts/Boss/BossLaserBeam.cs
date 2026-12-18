@@ -232,7 +232,10 @@ namespace GravityGame.Boss
                 color = _warningColor;
                 // sin で透明度を上げ下げして点滅させる
                 float blink = Mathf.Sin(_phaseTimer * _blinkSpeed) * BlinkHalf + BlinkHalf;
-                color.a *= blink;
+                float charge = Mathf.Clamp01(_phaseTimer / Mathf.Max(0.001f, _warningDuration));
+                color = Color.Lerp(color, new Color(1f, 0.48f, 0.35f), charge * charge);
+                color.a *= Mathf.Lerp(0.55f + blink * 0.2f, 1f, charge);
+                width *= Mathf.Lerp(0.75f, 1f, charge);
             }
             else
             {

@@ -142,6 +142,11 @@ namespace GravityGame.Gimmicks
             Destroy(gameObject, 20f);
         }
         private int _currentUnlockHp;           // 固定が外れるまでの残りダメージ
+        private LineRenderer _band;
+        private LineRenderer _innerRing;
+        private float _arrowPhase;
+        private readonly LineRenderer[] _arrows = new LineRenderer[3];
+        private Texture2D _dashTexture;
         private Vector2 _fallDirection;         // 落ちる向き（落ち始めたときに決める）
         private float _lastFallSpeed;           // 1つ前の FixedUpdate の落下スピード
         private bool _hasLanded;                // もう着弾したか（二重に着弾しないため）
@@ -188,6 +193,7 @@ namespace GravityGame.Gimmicks
 
         private void OnDestroy()
         {
+            if (_dashTexture != null) Destroy(_dashTexture);
             if (_runtimeLineMaterial != null)
             {
                 Destroy(_runtimeLineMaterial);
@@ -421,6 +427,34 @@ namespace GravityGame.Gimmicks
             _impactMarker.positionCount = MarkerSegmentCount;
             _impactMarker.startWidth = _lineWidth;
             _impactMarker.endWidth = _lineWidth;
+
+            _band = CreateLine("FallZone");
+            _band.positionCount = 2;
+            _band.startWidth = _band.endWidth = GetComponent<Collider2D>().bounds.size.x;
+            _innerRing = CreateLine("ImpactPulse");
+            _innerRing.loop = true;
+            _innerRing.positionCount = MarkerSegmentCount;
+            _innerRing.startWidth = _innerRing.endWidth = _lineWidth * 0.65f;
+            for (int i = 0; i < _arrows.Length; i++)
+            {
+                LineRenderer arrow = CreateLine("FallArrow");
+                arrow.positionCount = 3;
+                arrow.numCornerVertices = 3;
+                arrow.startWidth = arrow.endWidth = _lineWidth * 1.5f;
+                _arrows[i] = arrow;
+            }
+
+            // Keep the repeating mask local to the trajectory, even with a shared material.
+            _dashTexture = new Texture2D(8, 1, TextureFormat.RGBA32, false);
+            _dashTexture.wrapMode = TextureWrapMode.Repeat;
+            for (int x = 0; x < 8; x++)
+                _dashTexture.SetPixel(x, 0, new Color(1f, 1f, 1f, x < 5 ? 1f : 0f));
+            _dashTexture.Apply(false, true);
+            var properties = new MaterialPropertyBlock();
+            _trajectoryLine.GetPropertyBlock(properties);
+            properties.SetTexture("_MainTex", _dashTexture);
+            _trajectoryLine.SetPropertyBlock(properties);
+            _trajectoryLine.textureMode = LineTextureMode.Tile;
         }
 
         /// <summary>子オブジェクトを作り、LineRenderer を付けて返す。</summary>
@@ -450,17 +484,42 @@ namespace GravityGame.Gimmicks
 
             _trajectoryLine.SetPosition(0, start);
             _trajectoryLine.SetPosition(1, end);
+            _band.SetPosition(0, start);
+            _band.SetPosition(1, end);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 6f);
 
             for (int i = 0; i < MarkerSegmentCount; i++)
             {
                 float angle = FullCircleRadians * i / MarkerSegmentCount;
                 Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * _impactSplashRadius;
                 _impactMarker.SetPosition(i, end + offset);
+                _innerRing.SetPosition(i, end + offset * Mathf.Lerp(0.72f, 0.9f, pulse));
             }
 
             Color color = GetStateColor();
-            _trajectoryLine.startColor = color;
-            _trajectoryLine.endColor = color;
+            if (_scheduled || State == DebrisState.Falling)
+                color = Color.Lerp(_fallingColor, new Color(1f, 0.55f, 0.05f, 0.95f), 0.65f);
+            _trajectoryLine.startColor = _trajectoryLine.endColor = color * new Color(1f, 1f, 1f, 0.55f);
+            _band.startColor = _band.endColor = color * new Color(1f, 1f, 1f, 0.09f);
+            _innerRing.startColor = _innerRing.endColor = color * new Color(1f, 1f, 1f, 0.35f + pulse * 0.5f);
+
+            float distance = Vector2.Distance(start, end);
+            _arrowPhase = Mathf.Repeat(_arrowPhase + Time.deltaTime * 2.5f / Mathf.Max(distance, 1f), 1f);
+            for (int i = 0; i < _arrows.Length; i++)
+            {
+                LineRenderer arrow = _arrows[i];
+                float t = Mathf.Repeat(_arrowPhase
+                    + (float)i / _arrows.Length, 1f);
+                Vector2 tip = Vector2.Lerp(start, end, t);
+                Vector2 tail = tip - direction * 0.19f;
+                Vector2 wing = Vector2.right * 0.24f;
+                arrow.SetPosition(0, tail - wing);
+                arrow.SetPosition(1, tip);
+                arrow.SetPosition(2, tail + wing);
+                Color tint = color;
+                tint.a *= Mathf.Clamp01((distance - 1f) * 0.5f) * Mathf.Sin(t * Mathf.PI);
+                arrow.startColor = arrow.endColor = tint;
+            }
             _impactMarker.startColor = color;
             _impactMarker.endColor = color;
         }
@@ -523,6 +582,11 @@ namespace GravityGame.Gimmicks
             if (_impactMarker != null)
             {
                 _impactMarker.enabled = isVisible;
+            }
+            if (_band != null)
+            {
+                _band.enabled = _innerRing.enabled = isVisible;
+                foreach (LineRenderer arrow in _arrows) arrow.enabled = isVisible;
             }
         }
 

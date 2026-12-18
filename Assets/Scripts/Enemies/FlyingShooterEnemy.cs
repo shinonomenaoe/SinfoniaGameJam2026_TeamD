@@ -413,6 +413,12 @@ namespace GravityGame.Enemies
 
             Vector3 start = _firePoint.position;
             Vector3 end = start + (Vector3)(_telegraphDirection * _telegraphLineLength);
+            float charge = Mathf.Clamp01(_telegraphTimer / Mathf.Max(0.001f, _telegraphDuration));
+            Color sight = Color.Lerp(_telegraphLineColor, new Color(1f, 0.45f, 0.32f), charge * charge);
+            sight.a *= Mathf.Lerp(0.55f, 1f, charge);
+            _telegraphLine.startColor = _telegraphLine.endColor = sight;
+            _telegraphLine.startWidth = _telegraphLineWidth * Mathf.Lerp(0.65f, 1f, charge);
+            _telegraphLine.endWidth = _telegraphLine.startWidth * 0.75f;
             _telegraphLine.SetPosition(0, start);
             _telegraphLine.SetPosition(1, end);
         }
