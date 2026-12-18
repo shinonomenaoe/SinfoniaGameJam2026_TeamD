@@ -46,6 +46,63 @@ namespace GravityGame.Boss
             _players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // 一時的なボス戦テスト用。入口の判定は通常プレイと共通。
+        private void Update()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard == null || !keyboard.bKey.isPressed || !keyboard.oKey.isPressed ||
+                !keyboard.sKey.isPressed || !(keyboard.bKey.wasPressedThisFrame ||
+                keyboard.oKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame))
+                return;
+
+            var manager = GravityGame.Core.InGameManager.Instance;
+            if (HasTriggered || Time.timeScale <= 0f || manager == null ||
+                manager.CurrentState != GravityGame.Core.GameState.Chase ||
+                _bossController == null || !_bossController.IsAlive ||
+                _bossController.CurrentPhase != BossPhase.Chase)
+                return;
+
+            _players = FindObjectsByType<PlayerController>(FindObjectsSortMode.InstanceID);
+            var players = Array.FindAll(_players, player => player.gameObject.scene == gameObject.scene &&
+                player.isActiveAndEnabled && player.IsAlive);
+            if (players.Length != 2) return;
+
+            // 古い通過点への逆走を防ぐ。テスト用の変更をこのファイル内に限定する。
+            var reached = typeof(BossController).GetField("_hasReachedLastWaypoint",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (reached == null)
+            {
+                Debug.LogWarning("ボスの逃走経路を更新できないためスキップを中止しました。");
+                return;
+            }
+
+            Bounds area = _areaCollider.bounds;
+            Vector2 center = new Vector2(area.min.x - 5f, area.center.y);
+            reached.SetValue(_bossController, true);
+            Warp(players[0], center + Vector2.left);
+            Warp(players[1], center + Vector2.right);
+            Warp(_bossController, center + Vector2.right * 7f);
+
+            // 逃走中のボスは画面右端に制限されるので、次の物理更新前にカメラも移す。
+            Camera camera = Camera.main;
+            if (camera != null)
+                camera.transform.position = new Vector3(center.x, center.y, camera.transform.position.z);
+            foreach (var follow in FindObjectsByType<Unity.Cinemachine.CinemachineCamera>(FindObjectsSortMode.None))
+                if (follow.gameObject.scene == gameObject.scene) follow.PreviousStateIsValid = false;
+        }
+
+        private static void Warp(Component actor, Vector2 destination)
+        {
+            if (actor.TryGetComponent(out Rigidbody2D body))
+            {
+                body.linearVelocity = Vector2.zero;
+                body.position = destination;
+            }
+            actor.transform.position = new Vector3(destination.x, destination.y, actor.transform.position.z);
+        }
+#endif
+
         private void OnTriggerEnter2D(Collider2D other)
         {
             CheckEnter(other);
