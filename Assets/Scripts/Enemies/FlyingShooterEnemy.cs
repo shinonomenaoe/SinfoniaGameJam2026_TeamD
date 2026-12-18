@@ -118,6 +118,8 @@ namespace GravityGame.Enemies
         /// <summary>倒れたときに呼ばれる。引数は倒れた敵。</summary>
         public event Action<FlyingShooterEnemy> OnDefeated;
 
+        public bool WasCrushed { get; private set; }
+
         /// <summary>どれかの飛行敵が倒れたときに呼ばれる（HUD や演出用）。引数は倒れた敵。</summary>
         public static event Action<FlyingShooterEnemy> OnAnyFlyingEnemyDefeated;
 
@@ -524,6 +526,7 @@ namespace GravityGame.Enemies
             if (CurrentHp <= 0)
             {
                 CancelTelegraph();
+                WasCrushed = isCrush;
                 OnDefeated?.Invoke(this);
                 OnAnyFlyingEnemyDefeated?.Invoke(this);
                 Destroy(gameObject);

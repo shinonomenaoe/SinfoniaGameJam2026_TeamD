@@ -12,6 +12,11 @@ namespace GravityGame.Enemies
         [SerializeField, Min(0)] private int _contactDamage = 1;
         [SerializeField, Min(0)] private float _knockback = 6f;
 
+        public static event System.Action<SwarmSerpentCore, bool> OnCoreDefeated;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetEvents() => OnCoreDefeated = null;
+
         public bool IsAlive => _hp > 0;
         public Rigidbody2D Body { get; private set; }
 
@@ -24,7 +29,11 @@ namespace GravityGame.Enemies
         {
             if (!IsAlive || amount <= 0) return;
             _hp = Mathf.Max(0, _hp - amount);
-            if (!IsAlive) Destroy(gameObject);
+            if (!IsAlive)
+            {
+                OnCoreDefeated?.Invoke(this, isCrush);
+                Destroy(gameObject);
+            }
         }
 
         private void OnTriggerEnter2D(Collider2D other)

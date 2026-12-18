@@ -332,6 +332,8 @@ namespace GravityGame.Feedback
 
             // 敵（どの敵が倒れても呼ばれる static イベント）
             EnemyController.OnAnyEnemyDefeated += HandleEnemyDefeated;
+            FlyingShooterEnemy.OnAnyFlyingEnemyDefeated += HandleFlyingDefeated;
+            SwarmSerpentCore.OnCoreDefeated += HandleEnemyDefeated;
         }
 
         /// <summary>すべてのイベントの購読を解除する。</summary>
@@ -390,6 +392,8 @@ namespace GravityGame.Feedback
             _subscribedBosses.Clear();
 
             EnemyController.OnAnyEnemyDefeated -= HandleEnemyDefeated;
+            FlyingShooterEnemy.OnAnyFlyingEnemyDefeated -= HandleFlyingDefeated;
+            SwarmSerpentCore.OnCoreDefeated -= HandleEnemyDefeated;
         }
 
         // =====================================================================
@@ -419,6 +423,19 @@ namespace GravityGame.Feedback
 
         private void HandleCrushedTarget(GameObject target)
         {
+            // Fatal hits already emitted feedback inside TakeDamage.
+            IDamageable victim = target != null ? target.GetComponentInParent<IDamageable>(true) : null;
+            if ((victim is EnemyController || victim is FlyingShooterEnemy || victim is SwarmSerpentCore)
+                && !victim.IsAlive)
+            {
+                return;
+            }
+
+            PlayCrushFeedback(target);
+        }
+
+        private void PlayCrushFeedback(GameObject target)
+        {
             PlaySe(_crushSe);
             if (target != null)
             {
@@ -445,13 +462,16 @@ namespace GravityGame.Feedback
             TriggerShake(_wallCollapseShakeForce);
         }
 
-        /// <summary>
-        /// 敵が倒れたとき。押し潰しの演出は HandleCrushedTarget で鳴らすので、ここでは弾で倒したときだけ鳴らす。
-        /// </summary>
-        private void HandleEnemyDefeated(EnemyController enemy, bool wasCrushed)
+        private void HandleFlyingDefeated(FlyingShooterEnemy enemy)
+        {
+            HandleEnemyDefeated(enemy, enemy.WasCrushed);
+        }
+
+        private void HandleEnemyDefeated(Component enemy, bool wasCrushed)
         {
             if (wasCrushed)
             {
+                PlayCrushFeedback(enemy.gameObject);
                 return;
             }
 
